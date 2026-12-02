@@ -11,7 +11,7 @@ CI/CD: GitLab CI/CD
 |---|---|---|
 | 10.1 Auditoria e preparação | Concluída | Flutter, CMake Linux, Cargokit, FFI e workspace Rust inspecionados |
 | 10.2 Repositório e envio | Concluída | Projeto privado em https://gitlab.com/danieruuz25/Droply; branch main |
-| 10.3 Ambiente Linux remoto | Concluída | Runner GitLab Ubuntu 22.04 x86_64; pipeline 3143360867 verde |
+| 10.3 Ambiente Linux remoto | Concluída | Runner GitLab Ubuntu 22.04 x86_64; pipeline 3143416807 verde |
 | 10.4 Integração Flutter + Rust | Concluída | Build incluiu libdroply_bridge.so no bundle e nos três pacotes |
 | 10.5 Build Linux Release | Concluída | flutter build linux --release aprovado |
 | 10.6 TAR.GZ | Concluída | Arquivo criado, 29 entradas conferidas e smoke test executado |
@@ -27,15 +27,15 @@ Diretório no PC: `E:\DROPLY\Droply\artifacts\linux\release`
 | Arquivo | Tamanho |
 |---|---:|
 | `Droply-1.0.0-linux-x86_64.AppImage` | 20.158.968 bytes |
-| `Droply-1.0.0-linux-x86_64.tar.gz` | 10.860.733 bytes |
-| `droply-1.0.0_amd64.deb` | 8.884.310 bytes |
+| `Droply-1.0.0-linux-x86_64.tar.gz` | 10.860.644 bytes |
+| `droply-1.0.0_amd64.deb` | 8.885.514 bytes |
 | `SHA256SUMS.txt` | 289 bytes |
 
 Os três hashes foram comparados localmente com `SHA256SUMS.txt` e todos passaram:
 
-- TAR.GZ: `64c879ae5412633ad28fce720f8d36ac876a0db796b77b5982564cd54cd02682`
-- DEB: `f4b80b3c8bb31fcbfae2fee21f332f8e805a9d341ebbe113b034cc0205ae268e`
-- AppImage: `037293ca69e4a1d78945c8fce944cb07311587bb4ce67ffeed4611148f7aae6d`
+- TAR.GZ: `283b7cc8a657eef90b705ce5836469acafbbd0aaa54a026e6db005fc82bfffe2`
+- DEB: `0182162137db1a437727b6b036f6de1d8b438dcc6a5ce0273710e1a3470696a3`
+- AppImage: `1a773bbc7abd016d54874a897fd165b2c5fbb4abf91d361ea297ad46b21603d1`
 
 ## Validações executadas
 
@@ -57,8 +57,8 @@ Os testes gráficos produziram avisos ATK/GSettings no ambiente headless do runn
 ## Pipeline e retenção
 
 - Projeto: https://gitlab.com/danieruuz25/Droply
-- Pipeline: https://gitlab.com/danieruuz25/Droply/-/pipelines/3143360867
-- Job: https://gitlab.com/danieruuz25/Droply/-/jobs/18571140487
+- Pipeline: https://gitlab.com/danieruuz25/Droply/-/pipelines/3143416807
+- Job: https://gitlab.com/danieruuz25/Droply/-/jobs/18571604563
 - Resultado do pipeline: success.
 - Artefatos do CI: 10 arquivos enviados pelo GitLab; retenção configurada para 30 dias.
 
