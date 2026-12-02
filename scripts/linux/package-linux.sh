@@ -1,38 +1,61 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BUNDLE_DIR="${1:-$ROOT/apps/client/build/linux/x64/release/bundle}"
-OUT_DIR="${2:-$ROOT/artifacts/linux/release}"
-VERSION="${3:-$(sed -n 's/^version: *\\([^+ ]*\\).*/\\1/p' "$ROOT/apps/client/pubspec.yaml" | head -n1)}"
-DEB_ARCH="${4:-amd64}"
-WORK="$ROOT/.linux-package-work"
+ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
+BUNDLE_DIR="\${1:-$ROOT/apps/client/build/linux/x64/release/bundle}"
+OUT_DIR="\${2:-$ROOT/artifacts/linux/release}"
+VERSION="\${3:-$(awk -F': ' '$1 == "version" { split($2, parts, "+"); print parts[1]; exit }' "$ROOT/apps/client/pubspec.yaml")}"
+DEB_ARCH="\${4:-amd64}"
+WORK="\${RUNNER_TEMP:-$ROOT}/droply-linux-package-work"
 ICON_SOURCE="$ROOT/apps/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
 
-fail() { echo "ERRO: $*" >&2; exit 1; }
-[[ -d "$BUNDLE_DIR" ]] || fail "bundle Flutter não encontrado: $BUNDLE_DIR"
-[[ -x "$BUNDLE_DIR/droply_app" ]] || fail "executável droply_app ausente ou sem permissão."
-[[ -s "$ICON_SOURCE" ]] || fail "ícone de origem ausente: $ICON_SOURCE"
-[[ -n "$VERSION" ]] || fail "não foi possível obter a versão de pubspec.yaml."
-command -v dpkg-deb >/dev/null || fail "dpkg-deb não está instalado."
-command -v ldd >/dev/null || fail "ldd não está disponível."
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+for tool in dpkg-deb ldd tar sha256sum curl desktop-file-validate xvfb-run timeout; do
+  command -v "$tool" >/dev/null 2>&1 || fail "Required tool not found: $tool"
+done
+[[ -d "$BUNDLE_DIR" ]] || fail "Flutter Linux bundle not found: $BUNDLE_DIR"
+[[ -x "$BUNDLE_DIR/droply_app" ]] || fail "droply_app is missing or not executable."
+[[ -s "$ICON_SOURCE" ]] || fail "Linux icon source is missing: $ICON_SOURCE"
+[[ -n "$VERSION" ]] || fail "Could not read application version from pubspec.yaml."
 
 BRIDGE_SO="$(find "$BUNDLE_DIR/lib" -maxdepth 1 -type f -name 'libdroply_bridge.so' -print -quit)"
-[[ -n "$BRIDGE_SO" ]] || fail "libdroply_bridge.so não foi encontrada no bundle; a integração Rust/FFI não foi empacotada."
+[[ -n "$BRIDGE_SO" ]] || fail "libdroply_bridge.so was not bundled. Refusing to publish an incomplete Flutter/Rust app."
 
 mkdir -p "$OUT_DIR" "$WORK"
-rm -rf "$WORK/portable" "$WORK/deb-root" "$WORK/AppDir" "$WORK/tools"
+rm -rf "$WORK/portable" "$WORK/deb-root" "$WORK/AppDir" "$WORK/tools" "$WORK/appimage-extracted"
 mkdir -p "$WORK/tools"
 
-echo "== Verificando dependências dinâmicas =="
+echo "== Checking ELF dependencies =="
 ldd "$BUNDLE_DIR/droply_app" | tee "$OUT_DIR/ldd-droply_app.txt"
 ldd "$BRIDGE_SO" | tee "$OUT_DIR/ldd-droply_bridge.txt"
 if grep -q "not found" "$OUT_DIR/ldd-droply_app.txt" "$OUT_DIR/ldd-droply_bridge.txt"; then
-  fail "há bibliotecas não encontradas; consulte os relatórios ldd."
+  fail "Missing shared libraries detected; inspect the ldd reports."
 fi
 
+run_gui_smoke() {
+  local label="$1"
+  shift
+  local log="$OUT_DIR/smoke-$label.log"
+  local result=0
+
+  echo "== GUI smoke test: $label (15 seconds) =="
+  set +e
+  NO_AT_BRIDGE=1 timeout --signal=TERM 15s xvfb-run -a "$@" >"$log" 2>&1
+  result=$?
+  set -e
+
+  if [[ "$result" -eq 0 || "$result" -eq 124 || "$result" -eq 137 || "$result" -eq 143 ]]; then
+    echo "Smoke test started without an immediate crash (exit $result)."
+  else
+    cat "$log" >&2
+    fail "$label failed to start (exit $result)."
+  fi
+}
+
 echo "== 10.6: TAR.GZ =="
-PORTABLE="$WORK/portable/Droply"
+PORTABLE_ROOT="$WORK/portable"
+PORTABLE="$PORTABLE_ROOT/Droply"
 mkdir -p "$PORTABLE"
 cp -a "$BUNDLE_DIR/." "$PORTABLE/"
 install -m 0644 "$ICON_SOURCE" "$PORTABLE/droply.png"
@@ -43,9 +66,16 @@ HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 exec "$HERE/droply_app" "$@"
 RUNNER
 chmod 0755 "$PORTABLE/run-droply.sh"
-tar -C "$WORK/portable" -czf "$OUT_DIR/Droply-$VERSION-linux-x86_64.tar.gz" Droply
 
-echo "== 10.7: pacote DEB =="
+TAR_FILE="$OUT_DIR/Droply-$VERSION-linux-x86_64.tar.gz"
+tar -C "$PORTABLE_ROOT" -czf "$TAR_FILE" Droply
+tar -tzf "$TAR_FILE" | grep -q '^Droply/droply_app$' || fail "TAR.GZ does not contain the executable."
+tar -tzf "$TAR_FILE" | grep -q '^Droply/lib/libdroply_bridge.so$' || fail "TAR.GZ does not contain the Rust bridge."
+mkdir -p "$WORK/tar-test"
+tar -xzf "$TAR_FILE" -C "$WORK/tar-test"
+run_gui_smoke "tar" "$WORK/tar-test/Droply/run-droply.sh"
+
+echo "== 10.7: DEB =="
 DEB_ROOT="$WORK/deb-root"
 mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/opt/droply"
 mkdir -p "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/share/applications"
@@ -59,24 +89,34 @@ chmod 0755 "$DEB_ROOT/usr/bin/droply"
 install -m 0644 "$ROOT/packaging/linux/droply.desktop" "$DEB_ROOT/usr/share/applications/droply.desktop"
 install -m 0644 "$ICON_SOURCE" "$DEB_ROOT/usr/share/icons/hicolor/192x192/apps/droply.png"
 install -m 0644 "$ROOT/packaging/linux/README-LINUX.md" "$DEB_ROOT/opt/droply/README-LINUX.md"
+
 cat > "$DEB_ROOT/DEBIAN/control" <<CONTROL
 Package: droply
 Version: $VERSION
 Section: net
 Priority: optional
 Architecture: $DEB_ARCH
-Maintainer: Droply Project
+Maintainer: Droply Maintainers <308113158+dzstudio1@users.noreply.github.com>
 Depends: libgtk-3-0, libblkid1, liblzma5, libstdc++6, libgcc-s1
 Description: Cross-platform file transfer application
  Droply transfers files between Windows, Linux and Android devices.
 CONTROL
-dpkg-deb --build --root-owner-group "$DEB_ROOT" "$OUT_DIR/droply_${VERSION}_${DEB_ARCH}.deb"
-dpkg-deb --info "$OUT_DIR/droply_${VERSION}_${DEB_ARCH}.deb"
+
+DEB_FILE="$OUT_DIR/droply-${VERSION}_${DEB_ARCH}.deb"
+dpkg-deb --build --root-owner-group "$DEB_ROOT" "$DEB_FILE"
+dpkg-deb --info "$DEB_FILE"
+dpkg-deb --contents "$DEB_FILE" | grep -q '/usr/bin/droply' || fail "DEB launcher is missing."
+dpkg-deb --contents "$DEB_FILE" | grep -q 'libdroply_bridge.so' || fail "DEB is missing the Rust bridge."
+desktop-file-validate "$DEB_ROOT/usr/share/applications/droply.desktop"
+
+echo "== Installing and testing DEB in the disposable CI runner =="
+sudo apt-get install -y "$DEB_FILE"
+run_gui_smoke "deb" droply
+sudo apt-get remove -y droply
 
 echo "== 10.8: AppImage =="
 APPDIR="$WORK/AppDir"
-mkdir -p "$APPDIR/usr/lib/droply" "$APPDIR/usr/bin"
-mkdir -p "$APPDIR/usr/share/applications"
+mkdir -p "$APPDIR/usr/lib/droply" "$APPDIR/usr/share/applications"
 mkdir -p "$APPDIR/usr/share/icons/hicolor/192x192/apps"
 cp -a "$BUNDLE_DIR/." "$APPDIR/usr/lib/droply/"
 install -m 0644 "$ICON_SOURCE" "$APPDIR/droply.png"
@@ -89,6 +129,7 @@ HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 exec "$HERE/usr/lib/droply/droply_app" "$@"
 APPRUN
 chmod 0755 "$APPDIR/AppRun"
+desktop-file-validate "$APPDIR/droply.desktop"
 
 LINUXDEPLOY="$WORK/tools/linuxdeploy-x86_64.AppImage"
 APPIMAGETOOL="$WORK/tools/appimagetool-x86_64.AppImage"
@@ -101,7 +142,7 @@ curl -fL --retry 3 --retry-delay 2 \
 chmod 0755 "$LINUXDEPLOY" "$APPIMAGETOOL"
 
 BRIDGE_IN_APPDIR="$APPDIR/usr/lib/droply/lib/libdroply_bridge.so"
-[[ -s "$BRIDGE_IN_APPDIR" ]] || fail "a biblioteca Rust FFI não foi copiada para o AppDir."
+[[ -s "$BRIDGE_IN_APPDIR" ]] || fail "Rust bridge was not copied into AppDir."
 export APPIMAGE_EXTRACT_AND_RUN=1
 "$LINUXDEPLOY" --appdir "$APPDIR" \
   --executable "$APPDIR/usr/lib/droply/droply_app" \
@@ -109,15 +150,25 @@ export APPIMAGE_EXTRACT_AND_RUN=1
   --desktop-file "$APPDIR/usr/share/applications/droply.desktop" \
   --icon-file "$APPDIR/usr/share/icons/hicolor/192x192/apps/droply.png"
 
-"$APPIMAGETOOL" "$APPDIR" "$OUT_DIR/Droply-$VERSION-linux-x86_64.AppImage"
-chmod 0755 "$OUT_DIR/Droply-$VERSION-linux-x86_64.AppImage"
+APPIMAGE_FILE="$OUT_DIR/Droply-$VERSION-linux-x86_64.AppImage"
+"$APPIMAGETOOL" "$APPDIR" "$APPIMAGE_FILE"
+chmod 0755 "$APPIMAGE_FILE"
 
-echo "== 10.10: checksums e inventário =="
+mkdir -p "$WORK/appimage-extracted"
+(
+  cd "$WORK/appimage-extracted"
+  APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE_FILE" --appimage-extract >/dev/null
+)
+[[ -x "$WORK/appimage-extracted/squashfs-root/AppRun" ]] || fail "AppImage extraction did not produce AppRun."
+[[ -s "$WORK/appimage-extracted/squashfs-root/usr/lib/droply/lib/libdroply_bridge.so" ]] || fail "AppImage is missing the Rust bridge."
+run_gui_smoke "appimage" "$APPIMAGE_FILE"
+
+echo "== 10.10: checksums and package inventory =="
 (
   cd "$OUT_DIR"
-  sha256sum "Droply-$VERSION-linux-x86_64.tar.gz" \
-    "droply_${VERSION}_${DEB_ARCH}.deb" \
-    "Droply-$VERSION-linux-x86_64.AppImage" > SHA256SUMS.txt
+  sha256sum "$(basename "$TAR_FILE")" \
+    "$(basename "$DEB_FILE")" \
+    "$(basename "$APPIMAGE_FILE")" > SHA256SUMS.txt
 )
-ls -lh "$OUT_DIR"/*.tar.gz "$OUT_DIR"/*.deb "$OUT_DIR"/*.AppImage "$OUT_DIR/SHA256SUMS.txt"
-echo "PACOTES LINUX GERADOS."
+ls -lh "$TAR_FILE" "$DEB_FILE" "$APPIMAGE_FILE" "$OUT_DIR/SHA256SUMS.txt"
+echo "All three Linux package files were generated and passed the configured smoke checks."

@@ -74,4 +74,5 @@ desktop.ini
 
 # Root-level local transcripts and one-off diagnostic scripts
 /*.txt
+/.linux-package-work/
 /scripts/FASE10_LINUX.sh
