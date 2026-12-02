@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Droply
+GenericName=File Transfer
+Comment=Transfer files between your devices
+Exec=droply
+Icon=droply
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true

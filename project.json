@@ -1,0 +1,14 @@
+{
+  "CurrentPhase": "00",
+  "Status": "Initial structure",
+  "Description": "Aplicativo open source de transferencia de arquivos",
+  "MainLanguage": "Rust",
+  "Platforms": [
+    "Windows",
+    "Linux",
+    "Android"
+  ],
+  "Automation": "PowerShell",
+  "Name": "Droply",
+  "Roadmap": "..\\Droply_Roadmap.md"
+}

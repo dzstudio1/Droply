@@ -1,0 +1,99 @@
+name: Linux packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux x86_64 packages
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Linux build and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev libblkid-dev \
+            curl wget file desktop-file-utils libfuse2 zsync
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Verify toolchains
+        run: |
+          rustc --version
+          cargo --version
+          flutter --version
+          flutter doctor -v
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Test Rust workspace
+        run: cargo test --workspace --locked
+
+      - name: Resolve Flutter dependencies
+        working-directory: apps/client
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze Flutter code
+        working-directory: apps/client
+        run: flutter analyze --no-pub
+
+      - name: Test Flutter code
+        working-directory: apps/client
+        run: flutter test --no-pub
+
+      - name: Build Flutter Linux Release
+        working-directory: apps/client
+        run: flutter build linux --release
+
+      - name: Package TAR.GZ, DEB and AppImage
+        run: |
+          chmod +x scripts/linux/package-linux.sh
+          bash scripts/linux/package-linux.sh \
+            "$GITHUB_WORKSPACE/apps/client/build/linux/x64/release/bundle" \
+            "$GITHUB_WORKSPACE/artifacts/linux/release"
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Droply-Linux-x86_64
+          path: artifacts/linux/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Publish GitHub Release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/linux/release/*

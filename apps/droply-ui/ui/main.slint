@@ -1,0 +1,316 @@
+import { Button, ScrollView } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "Droply";
+    width: 1100px;
+    height: 720px;
+    min-width: 760px;
+    min-height: 560px;
+    background: #0b1020;
+
+    in-out property <string> current-page: "Inicio";
+    in-out property <string> status-message: "Pronto para conectar dispositivos";
+    in-out property <string> selected-files: "Nenhum arquivo selecionado";
+
+    callback choose-files();
+    callback open-settings();
+
+    function select-page(page: string) {
+        root.current-page = page;
+        root.status-message = page + " selecionado";
+    }
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 248px;
+        height: parent.height;
+        background: #11182b;
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 18px;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 10px;
+
+                Rectangle {
+                    width: 38px;
+                    height: 38px;
+                    border-radius: 12px;
+                    background: #7167f8;
+
+                    Text {
+                        text: "D";
+                        color: #ffffff;
+                        font-size: 22px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+                    Text {
+                        text: "Droply";
+                        color: #f4f6ff;
+                        font-size: 22px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Transferencia simples";
+                        color: #8e9ab8;
+                        font-size: 11px;
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: #27314b; }
+
+            Text {
+                text: "MENU";
+                color: #7785a7;
+                font-size: 11px;
+                font-weight: 700;
+            }
+
+            Button {
+                text: "Inicio";
+                clicked => { root.select-page("Inicio"); }
+            }
+            Button {
+                text: "Enviar arquivos";
+                clicked => { root.select-page("Enviar arquivos"); }
+            }
+            Button {
+                text: "Receber arquivos";
+                clicked => { root.select-page("Receber arquivos"); }
+            }
+            Button {
+                text: "Historico";
+                clicked => { root.select-page("Historico"); }
+            }
+            Button {
+                text: "Configuracoes";
+                clicked => {
+                    root.select-page("Configuracoes");
+                    root.open-settings();
+                }
+            }
+
+            Rectangle { height: 1px; background: #27314b; }
+
+            Rectangle {
+                border-radius: 12px;
+                background: #19233a;
+                padding: 12px;
+
+                VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "STATUS";
+                        color: #8e9ab8;
+                        font-size: 10px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Rede local";
+                        color: #e8ecff;
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: "Descoberta ainda nao ativada";
+                        color: #9aa7c5;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: #27314b; }
+            Text {
+                text: "Droply 0.1.0";
+                color: #65718f;
+                font-size: 11px;
+            }
+        }
+    }
+
+    VerticalLayout {
+        x: 248px;
+        y: 0px;
+        width: parent.width - 248px;
+        height: parent.height;
+        padding: 30px;
+        spacing: 22px;
+
+        HorizontalLayout {
+            alignment: space-between;
+            spacing: 16px;
+
+            VerticalLayout {
+                spacing: 5px;
+                Text {
+                    text: root.current-page;
+                    color: #f4f6ff;
+                    font-size: 28px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "Envie e receba arquivos entre seus dispositivos";
+                    color: #9aa7c5;
+                    font-size: 14px;
+                }
+            }
+
+            Button {
+                text: "Selecionar arquivos";
+                clicked => { root.choose-files(); }
+            }
+        }
+
+        Rectangle {
+            height: 170px;
+            border-radius: 20px;
+            background: #25234d;
+            clip: true;
+
+            HorizontalLayout {
+                padding: 24px;
+                spacing: 18px;
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 12px;
+
+                    Text {
+                        text: "Compartilhe sem complicacao";
+                        color: #ffffff;
+                        font-size: 23px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Escolha arquivos e conecte-se a outro dispositivo.";
+                        color: #c4c8ed;
+                        font-size: 13px;
+                    }
+                    Button {
+                        text: "Comecar envio";
+                        clicked => {
+                            root.select-page("Enviar arquivos");
+                            root.choose-files();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 150px;
+                    height: 120px;
+                    border-radius: 18px;
+                    background: #39356e;
+
+                    Text {
+                        text: "↗";
+                        color: #a9a4ff;
+                        font-size: 64px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 16px;
+
+            Rectangle {
+                border-radius: 16px;
+                background: #151e33;
+                padding: 18px;
+
+                VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "Dispositivos";
+                        color: #9aa7c5;
+                        font-size: 13px;
+                    }
+                    Text {
+                        text: "0";
+                        color: #f4f6ff;
+                        font-size: 28px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Nenhum dispositivo conectado";
+                        color: #7785a7;
+                        font-size: 11px;
+                    }
+                }
+            }
+
+            Rectangle {
+                border-radius: 16px;
+                background: #151e33;
+                padding: 18px;
+
+                VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "Transferencias";
+                        color: #9aa7c5;
+                        font-size: 13px;
+                    }
+                    Text {
+                        text: "0";
+                        color: #f4f6ff;
+                        font-size: 28px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Nenhuma transferencia nesta sessao";
+                        color: #7785a7;
+                        font-size: 11px;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            border-radius: 16px;
+            background: #151e33;
+            padding: 18px;
+
+            VerticalLayout {
+                spacing: 12px;
+                Text {
+                    text: "Atividade recente";
+                    color: #f4f6ff;
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: root.selected-files;
+                    color: #9aa7c5;
+                    font-size: 13px;
+                }
+                Rectangle { height: 1px; background: #27314b; }
+                Text {
+                    text: root.status-message;
+                    color: #8e9ab8;
+                    font-size: 12px;
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: #27314b; }
+        Text {
+            text: "Interface inicial. Conexao, descoberta e transferencia serao implementadas nas fases seguintes.";
+            color: #65718f;
+            font-size: 11px;
+        }
+    }
+}

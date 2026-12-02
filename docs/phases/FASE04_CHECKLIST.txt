@@ -1,0 +1,24 @@
+DROPLY - FASE 04 - CHECKLIST
+
+[ ] Revisar os crates Rust existentes.
+[ ] Revisar dependencias e versoes.
+[ ] Definir modelos de transferencia.
+[ ] Definir estados e transicoes.
+[ ] Implementar processamento em blocos.
+[ ] Implementar verificacao de integridade.
+[ ] Implementar progresso.
+[ ] Implementar cancelamento.
+[ ] Implementar tratamento de falhas.
+[ ] Criar testes unitarios.
+[ ] Criar testes com arquivos de tamanhos diferentes.
+[ ] Validar arquivos vazios.
+[ ] Validar arquivos grandes.
+[ ] Validar cancelamento.
+[ ] Validar integridade apos transferencia.
+[ ] Documentar API publica.
+[ ] Executar cargo fmt.
+[ ] Executar cargo check.
+[ ] Executar cargo test.
+[ ] Registrar relatorio de conclusao.
+
+A Fase 04 ainda nao foi implementada.
