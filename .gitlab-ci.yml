@@ -48,6 +48,7 @@ linux-x86_64-packages:
       libgtk-3-dev liblzma-dev libblkid-dev libstdc++-12-dev
       libfuse2 squashfs-tools desktop-file-utils patchelf zsync xvfb xauth
     - mkdir -p "$FLUTTER_HOME" "$CARGO_HOME" "$RUSTUP_HOME" "$PUB_CACHE"
+    - git config --global --add safe.directory "$FLUTTER_HOME"
     - |
       if [ ! -x "$FLUTTER_HOME/bin/flutter" ]; then
         curl --fail --location --retry 3 \
@@ -65,6 +66,7 @@ linux-x86_64-packages:
       fi
       export PATH="$FLUTTER_HOME/bin:$CARGO_HOME/bin:$PATH"
       source "$CARGO_HOME/env"
+      rustup component add rustfmt --toolchain stable
     - rustc --version
     - cargo --version
     - flutter --version
