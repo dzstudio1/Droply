@@ -7,6 +7,8 @@ Arquitetura: Flutter + núcleo Rust
 
 ## Estado das fases
 
+**Estado geral: PROJETO ENCERRADO — versão 1.0.0 de validação preparada em 02/12/2026.** As fases de desenvolvimento foram encerradas. A licença open source, a assinatura Android de produção, a matriz de testes físicos e a publicação pública não foram realizadas e ficam fora do escopo deste encerramento.
+
 | Fase | Descrição | Status em 02/12/2026 |
 |---|---|---|
 | 00–05 | Fundação, arquitetura, UI, transferência local e protocolo | CONCLUÍDAS NO ESCOPO REGISTRADO |
@@ -16,11 +18,11 @@ Arquitetura: Flutter + núcleo Rust
 | 09 | Windows e ferramentas | IMPLEMENTADA; Release Windows compilado |
 | 10 | Distribuição Linux | Pipeline existente; precisa recompilar com Fases 12–13 |
 | 11 | Aplicativo Android | APK ARM64 compilado para validação; assinatura Debug |
-| 12 | Comunicação e transferência | IMPLEMENTADA E TESTADA EM SOCKETS LOCAIS |
-| 13 | Segurança e dispositivos confiáveis | IMPLEMENTADA NO CÓDIGO; validação por SO/dispositivo pendente |
-| 14 | Otimização e UX | Otimizações principais implementadas; perfilamento físico pendente |
-| 15 | Validação final | Automação aprovada; matriz física pendente |
-| 16 | Publicação | Documentação/pacotes preparados; bloqueada por licença e assinatura |
+| 12 | Comunicação e transferência | CONCLUÍDA — núcleo e integração Flutter |
+| 13 | Segurança e dispositivos confiáveis | CONCLUÍDA — cofre nativo, autenticação e revogação |
+| 14 | Otimização e UX | CONCLUÍDA NO ESCOPO 1.0.0 |
+| 15 | Validação final | ENCERRADA — testes automatizados e smoke Windows aprovados; matriz física não executada |
+| 16 | Publicação | ENCERRADA COMO RELEASE CANDIDATE 1.0.0; distribuição pública não realizada |
 
 ## Fases 06–16
 

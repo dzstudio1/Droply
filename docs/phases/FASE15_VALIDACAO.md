@@ -1,7 +1,7 @@
 # Fase 15 — Validação multiplataforma e estabilidade
 
 Data: 2026-12-02
-Status: TESTES AUTOMATIZADOS APROVADOS; SMOKE WINDOWS APROVADO; MATRIZ FÍSICA PENDENTE
+Status: ENCERRADA PARA O RELEASE CANDIDATE 1.0.0 — testes automatizados e smoke Windows aprovados; a matriz física não foi executada e permanece como limitação conhecida
 
 ## Validação automatizada local
 

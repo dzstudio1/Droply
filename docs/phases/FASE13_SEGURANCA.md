@@ -1,7 +1,7 @@
 # Fase 13 — Segurança completa da comunicação e dispositivos confiáveis
 
 Data: 2026-12-02
-Status: IMPLEMENTADA NO NÚCLEO E NO FLUXO; VALIDAÇÃO FÍSICA/AUDITORIA EXTERNA PENDENTES
+Status: CONCLUÍDA NO CÓDIGO — testes automatizados aprovados; teste físico e auditoria externa não fazem parte do encerramento 1.0.0
 
 ## Identidade e armazenamento
 

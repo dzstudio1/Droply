@@ -1,7 +1,7 @@
 # Fase 14 — Acabamento e otimização
 
 Data: 2026-12-02
-Status: OTIMIZAÇÕES E UX PRINCIPAIS IMPLEMENTADAS; PERFILAMENTO FÍSICO PENDENTE
+Status: CONCLUÍDA NO ESCOPO 1.0.0 — limitações de progresso/cancelamento/retomada documentadas
 
 ## Otimizações aplicadas
 

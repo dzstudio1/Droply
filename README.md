@@ -88,9 +88,13 @@ Para Linux, o pipeline GitLab usa runner Ubuntu 22.04 x86_64, executa as verific
 - \`artifacts/android/\`: APK ARM64 para validação interna.
 - \`artifacts/linux/release/\`: DEB, AppImage, TAR.GZ e checksums gerados pelo pipeline Linux.
 
-## Status de distribuição
+## Encerramento do projeto — versão 1.0.0
 
-A implementação principal de comunicação e proteção está concluída e passa nos testes automatizados locais. A publicação oficial ainda depende de três ações deliberadas: escolher/adicionar a licença, configurar uma chave de assinatura Android de produção e executar testes físicos entre plataformas. Não publique o APK assinado com chave debug nem torne o repositório público antes dessas decisões.
+O desenvolvimento do Droply foi encerrado em 2026-12-02. O núcleo de transferência, pareamento, proteção, integração Flutter e builds de validação foram concluídos no escopo registrado. Foram aprovados 42 testes Rust, 38 testes Flutter, análise estática Flutter e smoke test básico do Windows.
+
+Os arquivos Windows e Android estão em artifacts/. O ZIP Windows contém todos os binários e recursos necessários; o EXE separado depende desses arquivos. O APK ARM64 está assinado com Android Debug e serve somente para instalação e validação interna.
+
+Este encerramento não declara uma publicação pública: a licença open source não foi escolhida, a keystore Android de produção não foi configurada, os testes físicos entre aparelhos não foram executados e o pipeline Linux precisa ser executado novamente. O repositório permanece privado. Essas limitações ficam documentadas e não impedem considerar encerrado o ciclo atual de desenvolvimento.
 
 ## Documentação
 

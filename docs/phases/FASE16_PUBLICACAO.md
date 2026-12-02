@@ -1,15 +1,17 @@
 # Fase 16 — Preparação para publicação
 
 Data: 2026-12-02
-Status: RELEASE CANDIDATE LOCAL PREPARADO; PUBLICAÇÃO OFICIAL BLOQUEADA POR LICENÇA, ASSINATURA E VALIDAÇÃO FÍSICA
+Status: ENCERRADA COMO RELEASE CANDIDATE 1.0.0 — arquivos Windows/Android preparados; distribuição pública e release Linux atualizado não realizados
 
 ## Artefatos locais preparados
 
 ### Windows x64
 
-- Arquivo: artifacts/windows/Droply-1.0.0-windows-x64.zip
-- Tamanho: 13.631.731 bytes.
-- SHA-256: 5DA641975C982E82308646C947121DE8186D2E02E806FBFC19728EBD07BA7972.
+- EXE: artifacts/windows/Droply-1.0.0-windows-x64.exe (90.624 bytes).
+- SHA-256 EXE: F958491CC72C875CE20BB6C8C56A583BD62E809373ED2A06F231272EF8EE445C.
+- ZIP portátil: artifacts/windows/Droply-1.0.0-windows-x64.zip (13.632.318 bytes).
+- SHA-256 ZIP: 8966DF80AB475FA90D58C9F37083387B765B931B0A8D682F2B157C77225B3AED.
+- O EXE depende das DLLs e da pasta data incluídas no ZIP; o ZIP é o pacote recomendado.
 - Build Release concluído.
 - Smoke test: executável iniciou, permaneceu ativo por 5 segundos e encerrou sem erro.
 

@@ -1,7 +1,7 @@
 # Fase 12 — Comunicação e transferência multiplataforma
 
 Data: 2026-12-02
-Status: IMPLEMENTADA E TESTADA NO NÚCLEO; BUILDS MULTIPLATAFORMA EM VALIDAÇÃO
+Status: CONCLUÍDA — implementação e testes automatizados aprovados; validação física registrada como limitação do release 1.0.0
 
 ## Transporte
 
