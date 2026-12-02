@@ -9,17 +9,16 @@ import 'package:integration_test/integration_test.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Droply inicia e executa as cinco APIs Rust nativas', (
+  testWidgets('Droply inicia e executa as APIs Rust sem expor chaves ao Dart', (
     tester,
   ) async {
     await RustLib.init();
 
     final native = DroplyNativeService();
 
-    final secret = await native.generateDeviceSecret();
-    expect(secret, hasLength(32));
-
-    final fingerprint = await native.deviceFingerprint(secret);
+    // Entrada publica de teste; nenhuma chave privada e transferida ao Dart.
+    final fingerprintInput = 'droply-integration-test'.codeUnits;
+    final fingerprint = await native.deviceFingerprint(fingerprintInput);
     expect(fingerprint, hasLength(64));
     expect(RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(fingerprint), isTrue);
 
@@ -35,8 +34,12 @@ void main() {
       'droply_native_integration_',
     );
     try {
-      final source = File('${tempDirectory.path}\\source.txt');
-      final destination = File('${tempDirectory.path}\\destination.txt');
+      final source = File(
+        '${tempDirectory.path}${Platform.pathSeparator}source.txt',
+      );
+      final destination = File(
+        '${tempDirectory.path}${Platform.pathSeparator}destination.txt',
+      );
       const payload = 'Droply native bridge integration test';
       await source.writeAsString(payload);
 
@@ -52,7 +55,7 @@ void main() {
     }
 
     final devices = await native.discoverDevices(timeoutMilliseconds: 100);
-    expect(devices, isA<List<String>>());
+    expect(devices, isA<List<DiscoveredDevice>>());
 
     await tester.pumpWidget(const DroplyApp());
     await tester.pumpAndSettle();

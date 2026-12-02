@@ -7,6 +7,13 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `format_ip`, `lock_pairing_vault`, `pairing_vault`, `persist_pairing_vault`, `push_recent_transfer`, `recent_transfers`, `stop_receiver_locked`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ReceiverHandle`
+
+/// Retorna um identificador estável, guardado no cofre nativo do sistema operacional.
+Future<String> getOrCreateDeviceId() =>
+    RustLib.instance.api.crateApiSimpleGetOrCreateDeviceId();
+
 Future<String> transferLocalFile({
   required String sourcePath,
   required String destinationPath,
@@ -15,11 +22,19 @@ Future<String> transferLocalFile({
   destinationPath: destinationPath,
 );
 
-Future<List<String>> discoverDevices({required BigInt timeoutMs}) =>
-    RustLib.instance.api.crateApiSimpleDiscoverDevices(timeoutMs: timeoutMs);
-
-Future<Uint8List> generateDeviceSecret() =>
-    RustLib.instance.api.crateApiSimpleGenerateDeviceSecret();
+/// Busca pares enquanto anuncia este dispositivo em intervalos regulares.
+/// O retorno usa campos delimitados por pipe: id|nome|porta|ip.
+Future<List<String>> discoverDevices({
+  required String deviceId,
+  required String deviceName,
+  required int transferPort,
+  required BigInt timeoutMs,
+}) => RustLib.instance.api.crateApiSimpleDiscoverDevices(
+  deviceId: deviceId,
+  deviceName: deviceName,
+  transferPort: transferPort,
+  timeoutMs: timeoutMs,
+);
 
 Future<String> deviceFingerprint({required List<int> data}) =>
     RustLib.instance.api.crateApiSimpleDeviceFingerprint(data: data);
@@ -33,3 +48,79 @@ Future<Uint8List> encodeDeviceAnnouncement({
   deviceName: deviceName,
   transferPort: transferPort,
 );
+
+/// Inicia um pareamento X25519. Retorna [session_id, offer_json].
+Future<List<String>> startPairingSession({
+  required String deviceId,
+  required String deviceName,
+}) => RustLib.instance.api.crateApiSimpleStartPairingSession(
+  deviceId: deviceId,
+  deviceName: deviceName,
+);
+
+/// Valida a oferta do outro dispositivo e retorna
+/// [id, nome, código_SAS_de_6_dígitos, fingerprint].
+Future<List<String>> preparePairingSession({
+  required String sessionId,
+  required String peerOfferJson,
+}) => RustLib.instance.api.crateApiSimplePreparePairingSession(
+  sessionId: sessionId,
+  peerOfferJson: peerOfferJson,
+);
+
+/// Confirma o SAS e grava a chave no cofre protegido do sistema operacional.
+Future<String> confirmPairingSession({
+  required String sessionId,
+  required String displayedCode,
+}) => RustLib.instance.api.crateApiSimpleConfirmPairingSession(
+  sessionId: sessionId,
+  displayedCode: displayedCode,
+);
+
+/// Lista metadados dos pares. As chaves permanecem no núcleo Rust e no cofre do SO.
+Future<List<String>> listPairedDevices() =>
+    RustLib.instance.api.crateApiSimpleListPairedDevices();
+
+/// Revoga um dispositivo e persiste a remoção no cofre seguro do sistema.
+Future<bool> revokePairedDevice({required String peerDeviceId}) => RustLib
+    .instance
+    .api
+    .crateApiSimpleRevokePairedDevice(peerDeviceId: peerDeviceId);
+
+/// Envia arquivo para um dispositivo confiável. O destinatário deve estar ouvindo na porta 45822.
+Future<String> sendFileToDevice({
+  required String address,
+  required int port,
+  required String localDeviceId,
+  required String peerDeviceId,
+  required String sourcePath,
+}) => RustLib.instance.api.crateApiSimpleSendFileToDevice(
+  address: address,
+  port: port,
+  localDeviceId: localDeviceId,
+  peerDeviceId: peerDeviceId,
+  sourcePath: sourcePath,
+);
+
+/// Inicia o servidor TCP para receber arquivos de dispositivos pareados.
+Future<String> startReceiver({
+  required int port,
+  required String localDeviceId,
+  required String destinationDirectory,
+}) => RustLib.instance.api.crateApiSimpleStartReceiver(
+  port: port,
+  localDeviceId: localDeviceId,
+  destinationDirectory: destinationDirectory,
+);
+
+Future<void> stopReceiver() =>
+    RustLib.instance.api.crateApiSimpleStopReceiver();
+
+Future<String> receiverStatus() =>
+    RustLib.instance.api.crateApiSimpleReceiverStatus();
+
+Future<List<String>> listRecentTransfers() =>
+    RustLib.instance.api.crateApiSimpleListRecentTransfers();
+
+Future<void> clearRecentTransfers() =>
+    RustLib.instance.api.crateApiSimpleClearRecentTransfers();

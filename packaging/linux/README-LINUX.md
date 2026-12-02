@@ -1,68 +1,69 @@
 # Droply para Linux
 
-## Pacotes da versão 1.0.0
+## Pacotes
 
-Os pacotes desta entrega são destinados a Linux x86_64 (amd64), compilados em Ubuntu 22.04.
+Arquitetura: Linux x86_64 / amd64. Ambiente do pipeline: Ubuntu 22.04.
+
+Os pacotes existentes devem ser regenerados pelo pipeline GitLab após as Fases 12–13 antes de serem considerados atualizados:
+
+- droply-1.0.0_amd64.deb
+- Droply-1.0.0-linux-x86_64.AppImage
+- Droply-1.0.0-linux-x86_64.tar.gz
+- SHA256SUMS.txt
+
+## Instalação
 
 ### AppImage
 
-```bash
-chmod +x Droply-1.0.0-linux-x86_64.AppImage
-./Droply-1.0.0-linux-x86_64.AppImage
-```
+    chmod +x Droply-1.0.0-linux-x86_64.AppImage
+    ./Droply-1.0.0-linux-x86_64.AppImage
 
-Se a distribuição não tiver FUSE 2 disponível, tente executar com:
+Sem FUSE 2:
 
-```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Droply-1.0.0-linux-x86_64.AppImage
-```
+    APPIMAGE_EXTRACT_AND_RUN=1 ./Droply-1.0.0-linux-x86_64.AppImage
 
-### Debian / Ubuntu (.deb)
+### Debian / Ubuntu
 
-No diretório em que o arquivo foi baixado:
+    sudo apt install ./droply-1.0.0_amd64.deb
 
-```bash
-sudo apt install ./droply-1.0.0_amd64.deb
-```
+Abra pelo menu ou execute droply.
 
-Depois, abra Droply pelo menu de aplicativos ou execute:
+### TAR.GZ
 
-```bash
-droply
-```
+    tar -xzf Droply-1.0.0-linux-x86_64.tar.gz
+    cd Droply
+    ./run-droply.sh
 
-### TAR.GZ portátil
+## Requisitos de rede
 
-```bash
-tar -xzf Droply-1.0.0-linux-x86_64.tar.gz
-cd Droply
-./run-droply.sh
-```
+- UDP 45821 para descoberta.
+- TCP 45822 para transferência.
+- Liberar as portas no firewall quando necessário.
+- A descoberta depende de UDP broadcast na LAN. Redes de convidados, isolamento de clientes Wi-Fi, VPNs e sub-redes sem rota podem impedir a conexão.
 
-## Requisitos e compatibilidade
+## Cofre de credenciais
 
-- Arquitetura: x86_64 / amd64.
-- Ambiente de build e validação: Ubuntu 22.04.
-- O sistema de destino precisa fornecer a GLIBC e os componentes gráficos GTK exigidos pelo Flutter.
-- O DEB declara as dependências de sistema para o gerenciador de pacotes.
-- O AppImage inclui bibliotecas redistribuíveis, mas não substitui a GLIBC nem todos os componentes gráficos do sistema.
+A identidade e os dispositivos confiáveis são guardados no cofre nativo por Secret Service.
 
-## Verificação dos downloads
+O ambiente gráfico precisa ter serviço Secret Service compatível (por exemplo, GNOME Keyring ou KWallet), iniciado e desbloqueado. Em ambientes headless ou sem esse serviço, o Droply informa que o armazenamento seguro está indisponível e não permite pareamento/transferência. As chaves não são gravadas em arquivos de texto como alternativa.
 
-O arquivo `SHA256SUMS.txt` contém os hashes SHA-256 dos três pacotes. Compare os hashes antes de instalar ou executar os arquivos.
+## Requisitos gráficos
 
-Ubuntu/Debian:
+- x86_64 / amd64.
+- GLIBC e componentes GTK exigidos pelo Flutter.
+- Dependências de sistema declaradas pelo pacote DEB.
+- O AppImage não substitui a GLIBC nem todos os componentes gráficos.
 
-```bash
-sha256sum -c SHA256SUMS.txt
-```
+## Conferir os downloads
+
+    sha256sum -c SHA256SUMS.txt
 
 ## Diagnóstico
 
-Para verificar dependências dinâmicas do executável extraído:
+    ldd droply_app
 
-```bash
-ldd droply_app
-```
+Linhas "not found" indicam bibliotecas ausentes. Para reportar problema, informe distribuição, versão, arquitetura e formato.
 
-Linhas com `not found` indicam bibliotecas ausentes. Para relatar um problema, informe a distribuição Linux, versão, arquitetura e o formato utilizado.
+## Validação pendente
+
+O pipeline automatizado compila, analisa, testa e empacota em Ubuntu 22.04. Antes da distribuição final, testar em ambiente gráfico real com Secret Service desbloqueado e transferir arquivos entre Linux e Windows/Android.

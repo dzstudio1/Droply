@@ -11,9 +11,7 @@ droply-security = { path = "../droply-security" }
 droply-discovery = { path = "../droply-discovery" }
 droply-transfer = { path = "../droply-transfer" }
 flutter_rust_bridge = "=2.13.0"
+keyring = { version = "4.2.0", features = ["android-native-keyring-store"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
-
-
-

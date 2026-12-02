@@ -1,30 +1,102 @@
 # Droply
 
-Aplicativo open source de compartilhamento e transferencia
-de arquivos para Windows, Linux e Android.
+**Droply** é um aplicativo multiplataforma para enviar e receber arquivos entre dispositivos próximos, com interface Flutter e núcleo nativo em Rust.
 
-## Objetivo
+Plataformas de destino: Windows x64, Linux x86_64 e Android ARM64.
 
-Criar uma ferramenta multiplataforma de transferencia de
-arquivos, com nucleo compartilhado em Rust.
+## Recursos implementados
 
-## Estado atual
+- Descoberta de dispositivos na mesma rede local por UDP broadcast.
+- Pareamento entre dispositivos por troca de ofertas, acordo de chaves X25519 e comparação de um código SAS de seis dígitos.
+- Identidade persistente do aparelho.
+- Lista de dispositivos confiáveis, armazenamento de chaves no cofre nativo do sistema e revogação.
+- Transferência TCP de arquivos entre dispositivos previamente pareados.
+- Manifesto e blocos criptografados com XChaCha20-Poly1305.
+- Desafio aleatório por conexão, vinculação de sequência e metadados por AAD, para rejeitar replay de uma sessão capturada.
+- Verificação SHA-256 de ponta a ponta antes de publicar o arquivo recebido.
+- Arquivos recebidos são escritos em temporário, não sobrescrevem arquivos existentes e só são publicados após a verificação.
+- Seleção de arquivos e pastas, telas de envio, recebimento, transferências e histórico.
 
-Estrutura inicial criada.
+## Requisitos de rede
 
-A implementacao e a auditoria do codigo existente ainda
-precisam ser realizadas.
+- Os aparelhos precisam estar conectados à mesma LAN/Wi-Fi ou a redes que possuam rota entre si.
+- UDP **45821**: descoberta e anúncios.
+- TCP **45822**: transferência de arquivos.
+- O firewall de cada sistema precisa permitir o tráfego correspondente.
+- Redes Wi-Fi com isolamento de clientes, VPNs e redes de convidados podem impedir a descoberta ou a conexão.
 
-## Roadmap
+## Como usar
 
-Consulte o arquivo Droply_Roadmap.md localizado na pasta
-anterior ao diretorio principal do projeto.
+1. Instale o Droply nos dois dispositivos.
+2. Conecte ambos à mesma rede local.
+3. Abra **Dispositivos** em cada aparelho e troque as ofertas de pareamento usando os botões **Copiar oferta** e o campo para colar a oferta recebida.
+4. Compare o mesmo código de seis dígitos nos dois aparelhos e confirme o vínculo em ambos.
+5. No dispositivo que receberá o arquivo, abra **Receber**, selecione a pasta (Windows/Linux) e ative o recebimento.
+6. No dispositivo remetente, abra **Enviar**, selecione o arquivo, atualize a busca e envie para o dispositivo confiável.
 
-## Desenvolvimento
+O pareamento é feito manualmente por copiar/colar nesta versão. A chave privada e as chaves de sessão permanecem no núcleo Rust e no armazenamento seguro nativo.
 
-O desenvolvimento sera organizado por fases e automatizado
-por scripts PowerShell.
+## Onde os arquivos recebidos são salvos
 
-## Licenca
+- **Windows/Linux:** na pasta escolhida pelo usuário na tela Receber.
+- **Android:** em \`Android/data/com.droply.droply_app/files/Droply/Received\`, no armazenamento externo privado do aplicativo. O acesso e a visibilidade dessa pasta dependem do gerenciador de arquivos e da versão do Android.
 
-A licenca do projeto ainda sera definida.
+## Segurança e limites conhecidos
+
+- A chave de sessão é estabelecida por X25519 e derivada com HKDF-SHA256.
+- O código SAS evita confirmar um pareamento sem comparar a identidade dos dois lados.
+- O armazenamento persistente usa o cofre seguro nativo: Windows Credential Manager, Secret Service compatível no Linux e o backend nativo Android.
+- No Linux, o ambiente gráfico precisa fornecer um serviço Secret Service compatível e desbloqueado. O Droply falha de forma explícita se o cofre não estiver disponível; não grava as chaves em texto puro como fallback.
+- O histórico mostrado no aplicativo permanece em memória durante a execução atual.
+- A interface mostra estado de envio, mas ainda não oferece percentual de progresso, pausa, retomada ou cancelamento de um arquivo que já começou.
+- O teste automatizado de rede usa sockets locais. Ainda são necessários testes físicos entre aparelhos em Wi-Fi, redes diferentes, firewalls e arquivos grandes.
+- O APK gerado pelo ambiente de desenvolvimento usa a assinatura Android Debug e **não deve ser distribuído como versão oficial**.
+- O repositório permanece privado até a licença ser escolhida e adicionada.
+
+## Compilação e testes
+
+O workspace Rust está na raiz e o aplicativo Flutter em \`apps/client\`.
+
+### Rust
+
+\`\`\`powershell
+cargo fmt --all -- --check
+cargo test --workspace --locked
+\`\`\`
+
+### Flutter
+
+\`\`\`powershell
+cd apps/client
+flutter pub get --enforce-lockfile
+flutter analyze --no-pub
+flutter test --no-pub
+\`\`\`
+
+### Builds
+
+\`\`\`powershell
+flutter build windows --release
+flutter build apk --release --target-platform android-arm64
+\`\`\`
+
+Para Linux, o pipeline GitLab usa runner Ubuntu 22.04 x86_64, executa as verificações e gera AppImage, DEB e TAR.GZ. Consulte \`.gitlab-ci.yml\` e \`packaging/linux/README-LINUX.md\`.
+
+## Diretórios de artefatos
+
+- \`artifacts/windows/\`: pacote portátil Windows x64.
+- \`artifacts/android/\`: APK ARM64 para validação interna.
+- \`artifacts/linux/release/\`: DEB, AppImage, TAR.GZ e checksums gerados pelo pipeline Linux.
+
+## Status de distribuição
+
+A implementação principal de comunicação e proteção está concluída e passa nos testes automatizados locais. A publicação oficial ainda depende de três ações deliberadas: escolher/adicionar a licença, configurar uma chave de assinatura Android de produção e executar testes físicos entre plataformas. Não publique o APK assinado com chave debug nem torne o repositório público antes dessas decisões.
+
+## Documentação
+
+- \`docs/phases/ROADMAP.md\`
+- \`docs/phases/FASE12_COMUNICACAO.md\`
+- \`docs/phases/FASE13_SEGURANCA.md\`
+- \`docs/phases/FASE14_OTIMIZACAO.md\`
+- \`docs/phases/FASE15_VALIDACAO.md\`
+- \`docs/phases/FASE16_PUBLICACAO.md\`

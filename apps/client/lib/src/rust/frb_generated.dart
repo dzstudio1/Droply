@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 594551822;
+  int get rustContentHash => -785976377;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -79,9 +79,19 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Future<void> crateApiSimpleClearRecentTransfers();
+
+  Future<String> crateApiSimpleConfirmPairingSession({
+    required String sessionId,
+    required String displayedCode,
+  });
+
   Future<String> crateApiSimpleDeviceFingerprint({required List<int> data});
 
   Future<List<String>> crateApiSimpleDiscoverDevices({
+    required String deviceId,
+    required String deviceName,
+    required int transferPort,
     required BigInt timeoutMs,
   });
 
@@ -91,7 +101,41 @@ abstract class RustLibApi extends BaseApi {
     required int transferPort,
   });
 
-  Future<Uint8List> crateApiSimpleGenerateDeviceSecret();
+  Future<String> crateApiSimpleGetOrCreateDeviceId();
+
+  Future<List<String>> crateApiSimpleListPairedDevices();
+
+  Future<List<String>> crateApiSimpleListRecentTransfers();
+
+  Future<List<String>> crateApiSimplePreparePairingSession({
+    required String sessionId,
+    required String peerOfferJson,
+  });
+
+  Future<String> crateApiSimpleReceiverStatus();
+
+  Future<bool> crateApiSimpleRevokePairedDevice({required String peerDeviceId});
+
+  Future<String> crateApiSimpleSendFileToDevice({
+    required String address,
+    required int port,
+    required String localDeviceId,
+    required String peerDeviceId,
+    required String sourcePath,
+  });
+
+  Future<List<String>> crateApiSimpleStartPairingSession({
+    required String deviceId,
+    required String deviceName,
+  });
+
+  Future<String> crateApiSimpleStartReceiver({
+    required int port,
+    required String localDeviceId,
+    required String destinationDirectory,
+  });
+
+  Future<void> crateApiSimpleStopReceiver();
 
   Future<String> crateApiSimpleTransferLocalFile({
     required String sourcePath,
@@ -108,6 +152,68 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  Future<void> crateApiSimpleClearRecentTransfers() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 1,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleClearRecentTransfersConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleClearRecentTransfersConstMeta =>
+      const TaskConstMeta(debugName: "clear_recent_transfers", argNames: []);
+
+  @override
+  Future<String> crateApiSimpleConfirmPairingSession({
+    required String sessionId,
+    required String displayedCode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(sessionId, serializer);
+          sse_encode_String(displayedCode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleConfirmPairingSessionConstMeta,
+        argValues: [sessionId, displayedCode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleConfirmPairingSessionConstMeta =>
+      const TaskConstMeta(
+        debugName: "confirm_pairing_session",
+        argNames: ["sessionId", "displayedCode"],
+      );
+
+  @override
   Future<String> crateApiSimpleDeviceFingerprint({required List<int> data}) {
     return handler.executeNormal(
       NormalTask(
@@ -117,7 +223,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 1,
+            funcId: 3,
             port: port_,
           );
         },
@@ -137,17 +243,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<List<String>> crateApiSimpleDiscoverDevices({
+    required String deviceId,
+    required String deviceName,
+    required int transferPort,
     required BigInt timeoutMs,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(deviceId, serializer);
+          sse_encode_String(deviceName, serializer);
+          sse_encode_u_16(transferPort, serializer);
           sse_encode_u_64(timeoutMs, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 4,
             port: port_,
           );
         },
@@ -156,7 +268,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiSimpleDiscoverDevicesConstMeta,
-        argValues: [timeoutMs],
+        argValues: [deviceId, deviceName, transferPort, timeoutMs],
         apiImpl: this,
       ),
     );
@@ -165,7 +277,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiSimpleDiscoverDevicesConstMeta =>
       const TaskConstMeta(
         debugName: "discover_devices",
-        argNames: ["timeoutMs"],
+        argNames: ["deviceId", "deviceName", "transferPort", "timeoutMs"],
       );
 
   @override
@@ -184,7 +296,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 5,
             port: port_,
           );
         },
@@ -206,7 +318,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<Uint8List> crateApiSimpleGenerateDeviceSecret() {
+  Future<String> crateApiSimpleGetOrCreateDeviceId() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -214,23 +326,318 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 6,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_list_prim_u_8_strict,
-          decodeErrorData: null,
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
         ),
-        constMeta: kCrateApiSimpleGenerateDeviceSecretConstMeta,
+        constMeta: kCrateApiSimpleGetOrCreateDeviceIdConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSimpleGenerateDeviceSecretConstMeta =>
-      const TaskConstMeta(debugName: "generate_device_secret", argNames: []);
+  TaskConstMeta get kCrateApiSimpleGetOrCreateDeviceIdConstMeta =>
+      const TaskConstMeta(debugName: "get_or_create_device_id", argNames: []);
+
+  @override
+  Future<List<String>> crateApiSimpleListPairedDevices() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleListPairedDevicesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleListPairedDevicesConstMeta =>
+      const TaskConstMeta(debugName: "list_paired_devices", argNames: []);
+
+  @override
+  Future<List<String>> crateApiSimpleListRecentTransfers() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSimpleListRecentTransfersConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleListRecentTransfersConstMeta =>
+      const TaskConstMeta(debugName: "list_recent_transfers", argNames: []);
+
+  @override
+  Future<List<String>> crateApiSimplePreparePairingSession({
+    required String sessionId,
+    required String peerOfferJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(sessionId, serializer);
+          sse_encode_String(peerOfferJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimplePreparePairingSessionConstMeta,
+        argValues: [sessionId, peerOfferJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimplePreparePairingSessionConstMeta =>
+      const TaskConstMeta(
+        debugName: "prepare_pairing_session",
+        argNames: ["sessionId", "peerOfferJson"],
+      );
+
+  @override
+  Future<String> crateApiSimpleReceiverStatus() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSimpleReceiverStatusConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleReceiverStatusConstMeta =>
+      const TaskConstMeta(debugName: "receiver_status", argNames: []);
+
+  @override
+  Future<bool> crateApiSimpleRevokePairedDevice({
+    required String peerDeviceId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(peerDeviceId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleRevokePairedDeviceConstMeta,
+        argValues: [peerDeviceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleRevokePairedDeviceConstMeta =>
+      const TaskConstMeta(
+        debugName: "revoke_paired_device",
+        argNames: ["peerDeviceId"],
+      );
+
+  @override
+  Future<String> crateApiSimpleSendFileToDevice({
+    required String address,
+    required int port,
+    required String localDeviceId,
+    required String peerDeviceId,
+    required String sourcePath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(address, serializer);
+          sse_encode_u_16(port, serializer);
+          sse_encode_String(localDeviceId, serializer);
+          sse_encode_String(peerDeviceId, serializer);
+          sse_encode_String(sourcePath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleSendFileToDeviceConstMeta,
+        argValues: [address, port, localDeviceId, peerDeviceId, sourcePath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleSendFileToDeviceConstMeta =>
+      const TaskConstMeta(
+        debugName: "send_file_to_device",
+        argNames: [
+          "address",
+          "port",
+          "localDeviceId",
+          "peerDeviceId",
+          "sourcePath",
+        ],
+      );
+
+  @override
+  Future<List<String>> crateApiSimpleStartPairingSession({
+    required String deviceId,
+    required String deviceName,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(deviceId, serializer);
+          sse_encode_String(deviceName, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleStartPairingSessionConstMeta,
+        argValues: [deviceId, deviceName],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleStartPairingSessionConstMeta =>
+      const TaskConstMeta(
+        debugName: "start_pairing_session",
+        argNames: ["deviceId", "deviceName"],
+      );
+
+  @override
+  Future<String> crateApiSimpleStartReceiver({
+    required int port,
+    required String localDeviceId,
+    required String destinationDirectory,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_16(port, serializer);
+          sse_encode_String(localDeviceId, serializer);
+          sse_encode_String(destinationDirectory, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleStartReceiverConstMeta,
+        argValues: [port, localDeviceId, destinationDirectory],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleStartReceiverConstMeta =>
+      const TaskConstMeta(
+        debugName: "start_receiver",
+        argNames: ["port", "localDeviceId", "destinationDirectory"],
+      );
+
+  @override
+  Future<void> crateApiSimpleStopReceiver() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiSimpleStopReceiverConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleStopReceiverConstMeta =>
+      const TaskConstMeta(debugName: "stop_receiver", argNames: []);
 
   @override
   Future<String> crateApiSimpleTransferLocalFile({
@@ -246,7 +653,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 16,
             port: port_,
           );
         },
@@ -271,6 +678,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
+  }
+
+  @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
   }
 
   @protected
@@ -320,6 +733,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
   }
 
   @protected
@@ -378,15 +797,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
-  }
-
-  @protected
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
+  }
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
   }
 
   @protected
@@ -447,11 +866,5 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
-  }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
   }
 }
