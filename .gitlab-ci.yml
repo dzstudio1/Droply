@@ -46,7 +46,7 @@ linux-x86_64-packages:
       ca-certificates curl git xz-utils unzip zip file
       build-essential clang cmake ninja-build pkg-config
       libgtk-3-dev liblzma-dev libblkid-dev libstdc++-12-dev
-      libfuse2 desktop-file-utils patchelf zsync xvfb xauth
+      libfuse2 squashfs-tools desktop-file-utils patchelf zsync xvfb xauth
     - mkdir -p "$FLUTTER_HOME" "$CARGO_HOME" "$RUSTUP_HOME" "$PUB_CACHE"
     - |
       if [ ! -x "$FLUTTER_HOME/bin/flutter" ]; then

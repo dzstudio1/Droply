@@ -11,7 +11,7 @@ ICON_SOURCE="$ROOT/apps/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launch
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
-for tool in dpkg-deb ldd tar sha256sum curl desktop-file-validate xvfb-run timeout; do
+for tool in dpkg-deb ldd tar sha256sum curl desktop-file-validate xvfb-run timeout mksquashfs; do
   command -v "$tool" >/dev/null 2>&1 || fail "Required tool not found: $tool"
 done
 [[ -d "$BUNDLE_DIR" ]] || fail "Flutter Linux bundle not found: $BUNDLE_DIR"
