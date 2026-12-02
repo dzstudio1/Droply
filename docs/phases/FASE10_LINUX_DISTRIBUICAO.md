@@ -1,66 +1,72 @@
-# Fase 10 — Distribuicao Linux (registro de execucao)
+# Fase 10 — Distribuição Linux
 
-Data: 2026-12-02
-Projeto: Droply
-Alvo inicial: Linux x86_64 / Ubuntu 22.04
-Plataforma de CI definida: GitLab CI/CD (alternativa ao GitHub Actions)
+Data de conclusão: 2026-12-02  
+Projeto: Droply  
+Alvo validado: Linux x86_64 / Ubuntu 22.04  
+CI/CD: GitLab CI/CD
 
-## Estado resumido
+## Estado final
 
-| Etapa | Estado | Evidencia |
+| Etapa | Estado | Evidência |
 |---|---|---|
-| 10.1 Auditoria e preparacao | Concluida | Flutter, CMake Linux, Cargokit e workspace Rust inspecionados |
-| 10.2 Preparacao Git | Parcialmente concluida | Repositorio local, filtros e commits criados; conta/projeto GitLab ainda precisam ser vinculados |
-| 10.3 Ambiente Linux na nuvem | Preparado localmente | `.gitlab-ci.yml` configurado para Ubuntu 22.04; ainda nao executado |
-| 10.4 Integracao Flutter + Rust | Corrigida localmente; falta validar no Linux | Caminhos FRB e Cargokit revisados; bundle exige libdroply_bridge.so |
-| 10.5 Compilacao Release Linux | Pendente | Depende de runner GitLab |
-| 10.6 TAR.GZ | Script preparado | Teste real depende do bundle Linux |
-| 10.7 DEB | Script preparado | Teste real depende do runner Linux |
-| 10.8 AppImage | Script preparado | Usa linuxdeploy e AppImage/appimagetool; teste real pendente |
-| 10.9 Testes e compatibilidade | Pendente | Requer artefatos e ambiente Linux |
-| 10.10 Release e documentacao | Parcial | Documentacao, checksums e artifacts configurados; publicacao pendente |
+| 10.1 Auditoria e preparação | Concluída | Flutter, CMake Linux, Cargokit, FFI e workspace Rust inspecionados |
+| 10.2 Repositório e envio | Concluída | Projeto privado em https://gitlab.com/danieruuz25/Droply; branch main |
+| 10.3 Ambiente Linux remoto | Concluída | Runner GitLab Ubuntu 22.04 x86_64; pipeline 3143360867 verde |
+| 10.4 Integração Flutter + Rust | Concluída | Build incluiu libdroply_bridge.so no bundle e nos três pacotes |
+| 10.5 Build Linux Release | Concluída | flutter build linux --release aprovado |
+| 10.6 TAR.GZ | Concluída | Arquivo criado, 29 entradas conferidas e smoke test executado |
+| 10.7 DEB | Concluída | Pacote gerado; metadados conferidos; instalação, inicialização e remoção no runner |
+| 10.8 AppImage | Concluída | AppImage gerado, extração conferida e smoke test executado |
+| 10.9 Testes e verificações | Concluída | Cargo, Flutter, ldd, conteúdo dos pacotes e SHA-256 aprovados |
+| 10.10 Entrega e documentação | Concluída | Artefatos baixados para o PC e este relatório atualizado |
 
-## Auditoria tecnica
+## Artefatos entregues
 
-- Aplicativo Flutter: `apps/client`.
-- Alvo CMake Linux: `apps/client/linux`.
-- Workspace Rust: `Cargo.toml` na raiz.
-- FFI: `crates/droply-bridge` (crate-type cdylib/staticlib).
-- Integracao Cargokit: `apps/client/rust_builder`.
-- Identificador Linux: `com.droply.droply_app`.
-- Executavel esperado: `droply_app`.
-- Versao: `1.0.0+1`.
-- SDK Flutter definido no pipeline: 3.50.1 stable, com SHA-256 verificado.
+Diretório no PC: `E:\DROPLY\Droply\artifacts\linux\release`
 
-## Arquivos criados ou ajustados
+| Arquivo | Tamanho |
+|---|---:|
+| `Droply-1.0.0-linux-x86_64.AppImage` | 20.158.968 bytes |
+| `Droply-1.0.0-linux-x86_64.tar.gz` | 10.860.733 bytes |
+| `droply-1.0.0_amd64.deb` | 8.884.310 bytes |
+| `SHA256SUMS.txt` | 289 bytes |
 
-- `.gitignore`: exclui builds, caches, artefatos locais, backups, diagnosticos e configuracoes locais.
-- `.gitattributes`: finais de linha LF para arquivos multiplataforma.
-- `.gitlab-ci.yml`: pipeline GitLab com Ubuntu 22.04, Flutter, Rust, testes, build e artifacts.
-- `apps/client/flutter_rust_bridge.yaml`: caminho do crate Rust relativo e portavel.
-- `apps/client/rust_builder/linux/CMakeLists.txt`: caminho do workspace Rust ajustado.
-- `packaging/linux/droply.desktop`: entrada de menu Linux.
-- `packaging/linux/README-LINUX.md`: instrucoes de instalacao e diagnostico.
-- `scripts/linux/package-linux.sh`: geracao e validacao TAR.GZ, DEB e AppImage.
+Os três hashes foram comparados localmente com `SHA256SUMS.txt` e todos passaram:
 
-O script exige `libdroply_bridge.so`, verifica dependencias com `ldd`, valida o conteudo dos pacotes, instala/remove o DEB no runner descartavel, testa inicio grafico via Xvfb e gera SHA-256.
+- TAR.GZ: `64c879ae5412633ad28fce720f8d36ac876a0db796b77b5982564cd54cd02682`
+- DEB: `f4b80b3c8bb31fcbfae2fee21f332f8e805a9d341ebbe113b034cc0205ae268e`
+- AppImage: `037293ca69e4a1d78945c8fce944cb07311587bb4ce67ffeed4611148f7aae6d`
 
-## Validacoes locais realizadas
+## Validações executadas
 
 - `cargo fmt --all -- --check`: aprovado.
-- `cargo test --workspace --locked`: 29 testes aprovados.
-- Sintaxe Bash do script: aprovada pelo Bash do Git for Windows.
-- Caminhos FRB/Cargokit resolvem para `crates/droply-bridge`.
-- `local.properties`, APK, builds, backups e diagnosticos ficaram fora do commit.
+- `cargo test --workspace --locked`: aprovado.
+- `flutter pub get --enforce-lockfile`: aprovado.
+- `flutter analyze --no-pub`: aprovado.
+- `flutter test --no-pub`: 33 testes aprovados.
+- `flutter build linux --release`: aprovado.
+- `ldd` no executável Flutter e na ponte Rust: sem dependências marcadas como `not found`.
+- TAR.GZ: listagem e presença de `droply_app` e `libdroply_bridge.so` conferidas.
+- DEB: metadados e conteúdo conferidos; instalação, inicialização gráfica e remoção executadas no runner descartável.
+- AppImage: extração e presença de `AppRun` e da ponte Rust conferidas; inicialização gráfica executada.
+- TAR.GZ, DEB e AppImage: smoke test de inicialização executado via Xvfb.
+- Checksums: os três SHA-256 conferidos após o download no PC.
 
-Avisos Rust: tres dependencias declaradas mas nao utilizadas; nao bloquearam os testes.
+Os testes gráficos produziram avisos ATK/GSettings no ambiente headless do runner, mas os processos iniciaram e os smoke tests foram concluídos sem falha. Esses testes comprovam inicialização, não uma validação manual completa de todas as telas ou de transferências entre dispositivos.
 
-## Bloqueios restantes
+## Pipeline e retenção
 
-1. A conta GitLab ainda precisa ser vinculada/autenticada para criar o projeto privado.
-2. O repositorio local ainda nao foi enviado ao GitLab.
-3. O pipeline GitLab ainda nao foi executado; nao ha build Linux comprovado.
-4. Os arquivos AppImage, DEB e TAR.GZ ainda nao foram gerados nem testados.
-5. A licenca do projeto continua pendente; manter o projeto privado ate essa decisao.
+- Projeto: https://gitlab.com/danieruuz25/Droply
+- Pipeline: https://gitlab.com/danieruuz25/Droply/-/pipelines/3143360867
+- Job: https://gitlab.com/danieruuz25/Droply/-/jobs/18571140487
+- Resultado do pipeline: success.
+- Artefatos do CI: 10 arquivos enviados pelo GitLab; retenção configurada para 30 dias.
 
-A Fase 10 so pode ser marcada como concluida apos pipeline verde, tres pacotes gerados, testes de instalacao/execucao e checksums conferidos.
+## Escopo e observações
+
+- Os pacotes produzidos são para Linux x86_64 (amd64), com Ubuntu 22.04 como ambiente de build. A instalação em outras distribuições depende das bibliotecas de sistema disponíveis, conforme descrito em `packaging/linux/README-LINUX.md`.
+- O teste de inicialização gráfica foi automatizado e executado em Xvfb; não substitui teste de uso real em uma estação Linux.
+- O projeto permanece privado porque a decisão/licença de distribuição ainda está pendente. Nenhum lançamento público foi criado.
+- Esta fase entrega os pacotes Linux compilados. Ela não declara que todas as funcionalidades de produto ou transferências de ponta a ponta estejam validadas.
+
+**Resultado:** Fase 10 concluída para a geração, verificação e entrega dos pacotes Linux x86_64.
