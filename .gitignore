@@ -46,6 +46,13 @@ credentials/
 /Droply_Roadmap.md
 *.log
 
+# GitLab CI caches and local toolchains
+/.cache/
+/.cargo-home/
+/.rustup/
+/.pub-cache/
+/target/
+
 # IDE / OS
 .vscode/
 .DS_Store

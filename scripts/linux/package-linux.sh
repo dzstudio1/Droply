@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
-BUNDLE_DIR="\${1:-$ROOT/apps/client/build/linux/x64/release/bundle}"
-OUT_DIR="\${2:-$ROOT/artifacts/linux/release}"
-VERSION="\${3:-$(awk -F': ' '$1 == "version" { split($2, parts, "+"); print parts[1]; exit }' "$ROOT/apps/client/pubspec.yaml")}"
-DEB_ARCH="\${4:-amd64}"
-WORK="\${RUNNER_TEMP:-$ROOT}/droply-linux-package-work"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+BUNDLE_DIR="${1:-$ROOT/apps/client/build/linux/x64/release/bundle}"
+OUT_DIR="${2:-$ROOT/artifacts/linux/release}"
+VERSION="${3:-$(awk -F': ' '$1 == "version" { split($2, parts, "+"); print parts[1]; exit }' "$ROOT/apps/client/pubspec.yaml")}"
+DEB_ARCH="${4:-amd64}"
+WORK="${RUNNER_TEMP:-$ROOT}/droply-linux-package-work"
 ICON_SOURCE="$ROOT/apps/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
@@ -69,8 +69,9 @@ chmod 0755 "$PORTABLE/run-droply.sh"
 
 TAR_FILE="$OUT_DIR/Droply-$VERSION-linux-x86_64.tar.gz"
 tar -C "$PORTABLE_ROOT" -czf "$TAR_FILE" Droply
-tar -tzf "$TAR_FILE" | grep -q '^Droply/droply_app$' || fail "TAR.GZ does not contain the executable."
-tar -tzf "$TAR_FILE" | grep -q '^Droply/lib/libdroply_bridge.so$' || fail "TAR.GZ does not contain the Rust bridge."
+tar -tzf "$TAR_FILE" > "$WORK/tar-contents.txt"
+grep -q '^Droply/droply_app$' "$WORK/tar-contents.txt" || fail "TAR.GZ does not contain the executable."
+grep -q '^Droply/lib/libdroply_bridge.so$' "$WORK/tar-contents.txt" || fail "TAR.GZ does not contain the Rust bridge."
 mkdir -p "$WORK/tar-test"
 tar -xzf "$TAR_FILE" -C "$WORK/tar-test"
 run_gui_smoke "tar" "$WORK/tar-test/Droply/run-droply.sh"
@@ -105,14 +106,15 @@ CONTROL
 DEB_FILE="$OUT_DIR/droply-${VERSION}_${DEB_ARCH}.deb"
 dpkg-deb --build --root-owner-group "$DEB_ROOT" "$DEB_FILE"
 dpkg-deb --info "$DEB_FILE"
-dpkg-deb --contents "$DEB_FILE" | grep -q '/usr/bin/droply' || fail "DEB launcher is missing."
-dpkg-deb --contents "$DEB_FILE" | grep -q 'libdroply_bridge.so' || fail "DEB is missing the Rust bridge."
+dpkg-deb --contents "$DEB_FILE" > "$WORK/deb-contents.txt"
+grep -q '/usr/bin/droply' "$WORK/deb-contents.txt" || fail "DEB launcher is missing."
+grep -q 'libdroply_bridge.so' "$WORK/deb-contents.txt" || fail "DEB is missing the Rust bridge."
 desktop-file-validate "$DEB_ROOT/usr/share/applications/droply.desktop"
 
 echo "== Installing and testing DEB in the disposable CI runner =="
-sudo apt-get install -y "$DEB_FILE"
+apt-get install -y "$DEB_FILE"
 run_gui_smoke "deb" droply
-sudo apt-get remove -y droply
+apt-get remove -y droply
 
 echo "== 10.8: AppImage =="
 APPDIR="$WORK/AppDir"
