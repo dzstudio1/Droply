@@ -137,7 +137,7 @@ curl -fL --retry 3 --retry-delay 2 \
   "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage" \
   -o "$LINUXDEPLOY"
 curl -fL --retry 3 --retry-delay 2 \
-  "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" \
+  "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" \
   -o "$APPIMAGETOOL"
 chmod 0755 "$LINUXDEPLOY" "$APPIMAGETOOL"
 
@@ -151,7 +151,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1
   --icon-file "$APPDIR/usr/share/icons/hicolor/192x192/apps/droply.png"
 
 APPIMAGE_FILE="$OUT_DIR/Droply-$VERSION-linux-x86_64.AppImage"
-"$APPIMAGETOOL" "$APPDIR" "$APPIMAGE_FILE"
+ARCH=x86_64 "$APPIMAGETOOL" "$APPDIR" "$APPIMAGE_FILE"
 chmod 0755 "$APPIMAGE_FILE"
 
 mkdir -p "$WORK/appimage-extracted"
