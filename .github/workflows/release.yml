@@ -251,7 +251,14 @@ jobs:
           APK="apps/client/build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          SIGNATURE_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
+          printf '%s\n' "$SIGNATURE_OUTPUT"
+          ACTUAL_CERT="$(printf '%s\n' "$SIGNATURE_OUTPUT" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_CERT='E4945488926D4625D8E304497EB401403907C1737766625964E6BE6A4557E6'
+          if [[ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]]; then
+            echo "APK certificate fingerprint mismatch. Expected $EXPECTED_CERT; received $ACTUAL_CERT."
+            exit 1
+          fi
           TAG_NAME="${{ github.event.inputs.tag || github.ref_name }}"
           VERSION="${TAG_NAME#v}"
           mkdir -p artifacts/release/android
