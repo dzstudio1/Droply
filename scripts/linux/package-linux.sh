@@ -12,7 +12,7 @@ LOGO_SOURCE="$ROOT/assets/branding/droply-logo.png"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
-for tool in dpkg-deb ldd tar sha256sum curl desktop-file-validate xvfb-run timeout mksquashfs; do
+for tool in dpkg-deb ldd tar sha256sum curl desktop-file-validate xvfb-run timeout mksquashfs convert identify; do
   command -v "$tool" >/dev/null 2>&1 || fail "Required tool not found: $tool"
 done
 [[ -d "$BUNDLE_DIR" ]] || fail "Flutter Linux bundle not found: $BUNDLE_DIR"
@@ -28,6 +28,10 @@ BRIDGE_SO="$(find "$BUNDLE_DIR/lib" -maxdepth 1 -type f -name 'libdroply_bridge.
 mkdir -p "$OUT_DIR" "$WORK"
 rm -rf "$WORK/portable" "$WORK/deb-root" "$WORK/AppDir" "$WORK/tools" "$WORK/appimage-extracted"
 mkdir -p "$WORK/tools"
+
+ICON_192="$WORK/droply-192.png"
+convert "$ICON_SOURCE" -thumbnail 192x192 -background none -gravity center -extent 192x192 -strip "$ICON_192"
+[[ "$(identify -format '%wx%h' "$ICON_192")" == "192x192" ]] || fail "Generated Linux application icon is not exactly 192x192."
 
 echo "== Checking ELF dependencies =="
 ldd "$BUNDLE_DIR/droply_app" | tee "$OUT_DIR/ldd-droply_app.txt"
@@ -97,7 +101,7 @@ exec /opt/droply/droply_app "$@"
 LAUNCHER
 chmod 0755 "$DEB_ROOT/usr/bin/droply"
 install -m 0644 "$ROOT/packaging/linux/droply.desktop" "$DEB_ROOT/usr/share/applications/droply.desktop"
-install -m 0644 "$ICON_SOURCE" "$DEB_ROOT/usr/share/icons/hicolor/192x192/apps/droply.png"
+install -m 0644 "$ICON_192" "$DEB_ROOT/usr/share/icons/hicolor/192x192/apps/droply.png"
 install -m 0644 "$ROOT/packaging/linux/README-LINUX.md" "$DEB_ROOT/opt/droply/README-LINUX.md"
 
 cat > "$DEB_ROOT/DEBIAN/control" <<CONTROL
@@ -133,8 +137,8 @@ cp -a "$BUNDLE_DIR/." "$APPDIR/usr/lib/droply/"
 install -m 0644 "$LOGO_SOURCE" "$APPDIR/usr/lib/droply/droply-logo.png"
 install -m 0644 "$ROOT/LICENSE-MIT" "$APPDIR/usr/lib/droply/LICENSE-MIT"
 install -m 0644 "$ROOT/LICENSE-APACHE" "$APPDIR/usr/lib/droply/LICENSE-APACHE"
-install -m 0644 "$ICON_SOURCE" "$APPDIR/droply.png"
-install -m 0644 "$ICON_SOURCE" "$APPDIR/usr/share/icons/hicolor/192x192/apps/droply.png"
+install -m 0644 "$ICON_192" "$APPDIR/droply.png"
+install -m 0644 "$ICON_192" "$APPDIR/usr/share/icons/hicolor/192x192/apps/droply.png"
 sed 's/^Exec=droply$/Exec=AppRun/' "$ROOT/packaging/linux/droply.desktop" > "$APPDIR/droply.desktop"
 cp "$APPDIR/droply.desktop" "$APPDIR/usr/share/applications/droply.desktop"
 cat > "$APPDIR/AppRun" <<'APPRUN'
