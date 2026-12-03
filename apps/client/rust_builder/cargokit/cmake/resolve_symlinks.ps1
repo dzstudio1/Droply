@@ -22,7 +22,7 @@ function Resolve-Symlinks {
             $realPath += '/'
         }
 
-        $item = Get-Item $realPath
+        $item = Get-Item -LiteralPath $realPath -Force -ErrorAction Stop
         if ($item.LinkTarget) {
             $realPath = $item.LinkTarget.Replace('\', '/')
         }

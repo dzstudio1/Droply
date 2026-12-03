@@ -7,7 +7,8 @@ OUT_DIR="${2:-$ROOT/artifacts/linux/release}"
 VERSION="${3:-$(awk -F': ' '$1 == "version" { split($2, parts, "+"); print parts[1]; exit }' "$ROOT/apps/client/pubspec.yaml")}"
 DEB_ARCH="${4:-amd64}"
 WORK="${RUNNER_TEMP:-$ROOT}/droply-linux-package-work"
-ICON_SOURCE="$ROOT/apps/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+ICON_SOURCE="$ROOT/assets/branding/droply-icon.png"
+LOGO_SOURCE="$ROOT/assets/branding/droply-logo.png"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -17,6 +18,8 @@ done
 [[ -d "$BUNDLE_DIR" ]] || fail "Flutter Linux bundle not found: $BUNDLE_DIR"
 [[ -x "$BUNDLE_DIR/droply_app" ]] || fail "droply_app is missing or not executable."
 [[ -s "$ICON_SOURCE" ]] || fail "Linux icon source is missing: $ICON_SOURCE"
+[[ -s "$LOGO_SOURCE" ]] || fail "Linux logo source is missing: $LOGO_SOURCE"
+[[ -s "$ROOT/LICENSE-MIT" && -s "$ROOT/LICENSE-APACHE" ]] || fail "Project license files are missing."
 [[ -n "$VERSION" ]] || fail "Could not read application version from pubspec.yaml."
 
 BRIDGE_SO="$(find "$BUNDLE_DIR/lib" -maxdepth 1 -type f -name 'libdroply_bridge.so' -print -quit)"
@@ -59,6 +62,9 @@ PORTABLE="$PORTABLE_ROOT/Droply"
 mkdir -p "$PORTABLE"
 cp -a "$BUNDLE_DIR/." "$PORTABLE/"
 install -m 0644 "$ICON_SOURCE" "$PORTABLE/droply.png"
+install -m 0644 "$LOGO_SOURCE" "$PORTABLE/droply-logo.png"
+install -m 0644 "$ROOT/LICENSE-MIT" "$PORTABLE/LICENSE-MIT"
+install -m 0644 "$ROOT/LICENSE-APACHE" "$PORTABLE/LICENSE-APACHE"
 install -m 0644 "$ROOT/packaging/linux/README-LINUX.md" "$PORTABLE/README-LINUX.md"
 cat > "$PORTABLE/run-droply.sh" <<'RUNNER'
 #!/bin/sh
@@ -82,6 +88,9 @@ mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/opt/droply"
 mkdir -p "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/share/applications"
 mkdir -p "$DEB_ROOT/usr/share/icons/hicolor/192x192/apps"
 cp -a "$BUNDLE_DIR/." "$DEB_ROOT/opt/droply/"
+install -m 0644 "$LOGO_SOURCE" "$DEB_ROOT/opt/droply/droply-logo.png"
+install -m 0644 "$ROOT/LICENSE-MIT" "$DEB_ROOT/opt/droply/LICENSE-MIT"
+install -m 0644 "$ROOT/LICENSE-APACHE" "$DEB_ROOT/opt/droply/LICENSE-APACHE"
 cat > "$DEB_ROOT/usr/bin/droply" <<'LAUNCHER'
 #!/bin/sh
 exec /opt/droply/droply_app "$@"
@@ -112,15 +121,18 @@ grep -q 'libdroply_bridge.so' "$WORK/deb-contents.txt" || fail "DEB is missing t
 desktop-file-validate "$DEB_ROOT/usr/share/applications/droply.desktop"
 
 echo "== Installing and testing DEB in the disposable CI runner =="
-apt-get install -y "$DEB_FILE"
+sudo apt-get install -y "$DEB_FILE"
 run_gui_smoke "deb" droply
-apt-get remove -y droply
+sudo apt-get remove -y droply
 
 echo "== 10.8: AppImage =="
 APPDIR="$WORK/AppDir"
 mkdir -p "$APPDIR/usr/lib/droply" "$APPDIR/usr/share/applications"
 mkdir -p "$APPDIR/usr/share/icons/hicolor/192x192/apps"
 cp -a "$BUNDLE_DIR/." "$APPDIR/usr/lib/droply/"
+install -m 0644 "$LOGO_SOURCE" "$APPDIR/usr/lib/droply/droply-logo.png"
+install -m 0644 "$ROOT/LICENSE-MIT" "$APPDIR/usr/lib/droply/LICENSE-MIT"
+install -m 0644 "$ROOT/LICENSE-APACHE" "$APPDIR/usr/lib/droply/LICENSE-APACHE"
 install -m 0644 "$ICON_SOURCE" "$APPDIR/droply.png"
 install -m 0644 "$ICON_SOURCE" "$APPDIR/usr/share/icons/hicolor/192x192/apps/droply.png"
 sed 's/^Exec=droply$/Exec=AppRun/' "$ROOT/packaging/linux/droply.desktop" > "$APPDIR/droply.desktop"

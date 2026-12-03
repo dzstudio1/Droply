@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.droply" "\0"
-            VALUE "FileDescription", "droply_app" "\0"
+            VALUE "CompanyName", "Droply" "\0"
+            VALUE "FileDescription", "Droply - File Transfer" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "droply_app" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.droply. All rights reserved." "\0"
+            VALUE "InternalName", "Droply" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Daniel Araujo." "\0"
             VALUE "OriginalFilename", "droply_app.exe" "\0"
-            VALUE "ProductName", "droply_app" "\0"
+            VALUE "ProductName", "Droply" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

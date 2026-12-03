@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="480" viewBox="0 0 1700 480">
+<defs>
+  <linearGradient id="purple" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#A16BFF"/><stop offset="1" stop-color="#713CE8"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#65F0F2"/><stop offset="1" stop-color="#24B9E8"/></linearGradient>
+</defs>
+<g transform="translate(20 10) scale(.45)">
+  <rect width="1024" height="1024" rx="210" fill="#0B1024"/>
+  <path fill="url(#purple)" d="M240 220H620C770 220 850 300 850 410C850 485 820 535 765 580L685 650L590 555L660 495C690 470 705 440 705 410C705 365 675 335 630 335H420C382 335 355 362 355 400V610L240 725Z"/>
+  <path fill="url(#cyan)" d="M785 805H405C255 805 175 725 175 610C175 540 210 490 265 445L340 385L435 480L370 535C340 560 325 585 325 620C325 665 355 695 400 695H600C640 695 665 670 665 630V410L785 290Z"/>
+</g>
+<text x="520" y="315" fill="#F4F6FF" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="190" font-weight="750" letter-spacing="17">DROPLY</text>
+<rect x="530" y="355" width="800" height="7" rx="4" fill="#222C48"/>
+</svg>

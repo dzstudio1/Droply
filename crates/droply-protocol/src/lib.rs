@@ -241,10 +241,7 @@ mod tests {
 
     #[test]
     fn rejects_truncated_frame() {
-        assert_eq!(
-            Frame::decode(&[b'D', b'P']),
-            Err(ProtocolError::InvalidFrameLength)
-        );
+        assert_eq!(Frame::decode(b"DP"), Err(ProtocolError::InvalidFrameLength));
     }
 
     #[test]

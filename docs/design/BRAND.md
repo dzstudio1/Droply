@@ -22,6 +22,18 @@ Droply é um aplicativo de transferência de arquivos entre dispositivos.
 ## Nome
 Droply
 
-## Logotipo
-O logotipo final ainda precisa ser fornecido ou aprovado.
-Não usar marcas temporárias como identidade oficial.
+## Logotipo e símbolo
+A identidade visual v1 utiliza um símbolo geométrico que combina duas setas curvas em sentidos opostos, formando um monograma inspirado na letra D. O símbolo comunica envio, recebimento e circulação de arquivos sem usar elementos de nuvem ou dispositivos genéricos.
+
+Paleta do logotipo:
+- Fundo navy: #0B1024.
+- Gradiente violeta: #A16BFF → #713CE8.
+- Gradiente ciano: #65EFF2 → #24B9E8.
+- Texto claro: #F4F6FF.
+
+Arquivos-fonte: `assets/branding/droply-icon.svg` e `assets/branding/droply-logo.svg`.
+Arquivos raster e de plataforma: `assets/branding/`, `apps/client/android/app/src/main/res/mipmap-*/` e `apps/client/windows/runner/resources/app_icon.ico`.
+
+Para regenerar os PNGs de Flutter, mipmaps Android e o ICO do Windows, execute `python scripts/generate_brand_assets.py` (requer Pillow).
+
+Usar o mesmo símbolo em todos os executáveis, instaladores e pacotes. Não recriar o símbolo com ícones genéricos dentro da interface.

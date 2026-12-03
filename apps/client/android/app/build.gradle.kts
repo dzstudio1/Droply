@@ -4,11 +4,48 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+ // DROPLY_RELEASE_SIGNING_V1_BEGIN
+val droplyReleaseStoreFile = System.getenv("DROPLY_RELEASE_STORE_FILE")
+val droplyReleaseStorePassword = System.getenv("DROPLY_RELEASE_STORE_PASSWORD")
+val droplyReleaseKeyAlias = System.getenv("DROPLY_RELEASE_KEY_ALIAS")
+val droplyReleaseKeyPassword = System.getenv("DROPLY_RELEASE_KEY_PASSWORD")
+
+val droplyReleaseSigningReady =
+    !droplyReleaseStoreFile.isNullOrBlank() &&
+    !droplyReleaseStorePassword.isNullOrBlank() &&
+    !droplyReleaseKeyAlias.isNullOrBlank() &&
+    !droplyReleaseKeyPassword.isNullOrBlank()
+
+gradle.taskGraph.whenReady {
+    val droplyReleaseTaskRequested = allTasks.any { task ->
+        task.path.startsWith(":app:") &&
+        task.name.contains("Release", ignoreCase = true)
+    }
+
+    if (droplyReleaseTaskRequested && !droplyReleaseSigningReady) {
+        throw GradleException(
+            "Build Release bloqueado: configure as variaveis de assinatura DROPLY_RELEASE_*."
+        )
+    }
+}
+// DROPLY_RELEASE_SIGNING_V1_END
 android {
     namespace = "com.droply.droply_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    // DROPLY_RELEASE_CONFIG_V1_BEGIN
+    signingConfigs {
+        if (droplyReleaseSigningReady) {
+            create("release") {
+                storeFile = file(droplyReleaseStoreFile!!)
+                storePassword = droplyReleaseStorePassword!!
+                keyAlias = droplyReleaseKeyAlias!!
+                keyPassword = droplyReleaseKeyPassword!!
+            }
+        }
+    }
+    // DROPLY_RELEASE_CONFIG_V1_END
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -33,7 +70,11 @@ android {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (droplyReleaseSigningReady) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

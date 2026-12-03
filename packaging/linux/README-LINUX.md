@@ -1,69 +1,69 @@
-# Droply para Linux
+# Droply para Linux x86_64
 
 ## Pacotes
 
-Arquitetura: Linux x86_64 / amd64. Ambiente do pipeline: Ubuntu 22.04.
+Cada release gera três distribuições:
+- `Droply-<versao>-linux-x86_64.AppImage`
+- `droply-<versao>_amd64.deb`
+- `Droply-<versao>-linux-x86_64.tar.gz`
 
-Os pacotes existentes devem ser regenerados pelo pipeline GitLab após as Fases 12–13 antes de serem considerados atualizados:
+Os três pacotes incluem o ícone Droply, o logotipo horizontal e os textos de licença MIT e Apache 2.0. O DEB registra o ícone no tema hicolor do sistema; os pacotes portáteis incluem `droply.png` e `droply-logo.png`.
 
-- droply-1.0.0_amd64.deb
-- Droply-1.0.0-linux-x86_64.AppImage
-- Droply-1.0.0-linux-x86_64.tar.gz
-- SHA256SUMS.txt
+## AppImage
 
-## Instalação
-
-### AppImage
-
-    chmod +x Droply-1.0.0-linux-x86_64.AppImage
-    ./Droply-1.0.0-linux-x86_64.AppImage
+```bash
+chmod +x Droply-<versao>-linux-x86_64.AppImage
+./Droply-<versao>-linux-x86_64.AppImage
+```
 
 Sem FUSE 2:
 
-    APPIMAGE_EXTRACT_AND_RUN=1 ./Droply-1.0.0-linux-x86_64.AppImage
+```bash
+APPIMAGE_EXTRACT_AND_RUN=1 ./Droply-<versao>-linux-x86_64.AppImage
+```
 
-### Debian / Ubuntu
+## Debian / Ubuntu
 
-    sudo apt install ./droply-1.0.0_amd64.deb
+```bash
+sudo apt install ./droply-<versao>_amd64.deb
+```
 
-Abra pelo menu ou execute droply.
+Abra o Droply pelo menu de aplicativos ou execute `droply`.
 
-### TAR.GZ
+## TAR.GZ
 
-    tar -xzf Droply-1.0.0-linux-x86_64.tar.gz
-    cd Droply
-    ./run-droply.sh
+```bash
+tar -xzf Droply-<versao>-linux-x86_64.tar.gz
+cd Droply
+./run-droply.sh
+```
 
-## Requisitos de rede
+## Rede e segurança
 
-- UDP 45821 para descoberta.
-- TCP 45822 para transferência.
-- Liberar as portas no firewall quando necessário.
-- A descoberta depende de UDP broadcast na LAN. Redes de convidados, isolamento de clientes Wi-Fi, VPNs e sub-redes sem rota podem impedir a conexão.
+- UDP 45821: descoberta de dispositivos.
+- TCP 45822: transferência de arquivos.
+- Permita as portas no firewall quando necessário.
+- A descoberta usa UDP broadcast na LAN. Redes de convidados, isolamento Wi-Fi, VPNs ou sub-redes sem rota podem impedir a conexão.
+- O cofre de identidades e dispositivos confiáveis usa Secret Service (por exemplo, GNOME Keyring ou KWallet). O serviço precisa estar instalado, iniciado e desbloqueado; o Droply não substitui o cofre por armazenamento de chaves em texto puro.
 
-## Cofre de credenciais
+## Verificar integridade
 
-A identidade e os dispositivos confiáveis são guardados no cofre nativo por Secret Service.
+Na pasta que contém `SHA256SUMS.txt`:
 
-O ambiente gráfico precisa ter serviço Secret Service compatível (por exemplo, GNOME Keyring ou KWallet), iniciado e desbloqueado. Em ambientes headless ou sem esse serviço, o Droply informa que o armazenamento seguro está indisponível e não permite pareamento/transferência. As chaves não são gravadas em arquivos de texto como alternativa.
+```bash
+sha256sum -c SHA256SUMS.txt
+```
 
-## Requisitos gráficos
-
-- x86_64 / amd64.
-- GLIBC e componentes GTK exigidos pelo Flutter.
-- Dependências de sistema declaradas pelo pacote DEB.
-- O AppImage não substitui a GLIBC nem todos os componentes gráficos.
-
-## Conferir os downloads
-
-    sha256sum -c SHA256SUMS.txt
+As releases públicas também incluem `SHA256SUMS-all.txt`, que cobre todos os instaladores e pacotes anexados à release.
 
 ## Diagnóstico
 
-    ldd droply_app
+```bash
+ldd droply_app
+```
 
-Linhas "not found" indicam bibliotecas ausentes. Para reportar problema, informe distribuição, versão, arquitetura e formato.
+Linhas `not found` indicam bibliotecas do sistema ausentes. Informe distribuição, versão, arquitetura e formato ao relatar um problema.
 
-## Validação pendente
+## Estado
 
-O pipeline automatizado compila, analisa, testa e empacota em Ubuntu 22.04. Antes da distribuição final, testar em ambiente gráfico real com Secret Service desbloqueado e transferir arquivos entre Linux e Windows/Android.
+A compilação e os smoke tests de pacote são automatizados em Ubuntu 22.04. A validação de transferência DPNT entre hosts físicos independentes é separada dos smoke tests e deve ser consultada na roadmap da versão.

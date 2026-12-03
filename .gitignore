@@ -43,6 +43,7 @@ credentials/
 /BACKUP_*/
 /diagnosticos/
 /artifacts/
+/reports/
 /Droply_Roadmap.md
 *.log
 
@@ -79,7 +80,16 @@ desktop.ini
 *.apk
 *.aab
 
+# Python-generated caches
+__pycache__/
+*.py[cod]
+
 # Root-level local transcripts and one-off diagnostic scripts
 /*.txt
 /.linux-package-work/
 /scripts/FASE10_LINUX.sh
+/scripts/AUDITAR_FASE00_01.ps1
+/scripts/EXECUTAR_AUDITORIA_FASE00_01.ps1
+/scripts/FASE10_LINUX_BUILD.sh
+/scripts/FASE11_ASSINAR_INSTALAR_VALIDAR.ps1
+/docs/phases/FASES10_11_FECHAMENTO_20261203.md

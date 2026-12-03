@@ -1,0 +1,308 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate tagged source
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Require both selected license texts
+        shell: bash
+        run: |
+          test -s LICENSE-MIT
+          test -s LICENSE-APACHE
+          test -s LICENSE
+          test ! -e LICENSE_PENDING.txt
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - name: Rust checks
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
+          cargo test --workspace --locked
+      - name: Flutter checks
+        working-directory: apps/client
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+
+  windows:
+    name: Windows x64 installer and portable bundle
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Resolve dependencies and build Windows
+        working-directory: apps/client
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag || github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          flutter pub get --enforce-lockfile
+          flutter build windows --release --build-name="$version" --build-number="$env:GITHUB_RUN_NUMBER"
+      - name: Create portable bundle and installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "${{ github.event.inputs.tag || github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $source = 'apps/client/build/windows/x64/runner/Release'
+          if (-not (Test-Path (Join-Path $source 'droply_app.exe'))) { throw 'Windows executable is missing.' }
+          $out = 'artifacts/release/windows'
+          $portable = Join-Path $out 'Droply-portable'
+          New-Item -ItemType Directory -Force -Path $portable | Out-Null
+          Copy-Item -Path (Join-Path $source '*') -Destination $portable -Recurse -Force
+          Copy-Item 'assets/branding/droply-logo.png' $portable
+          Copy-Item 'apps/client/windows/runner/resources/app_icon.ico' $portable
+          Copy-Item 'LICENSE-MIT','LICENSE-APACHE','packaging/windows/README-WINDOWS.txt' $portable
+          $zip = Join-Path $out "Droply-$version-Windows-x64-Portable.zip"
+          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $zip -CompressionLevel Optimal
+          if (-not (Get-Command choco.exe -ErrorAction SilentlyContinue)) { throw 'Chocolatey is not available on this runner.' }
+          choco install innosetup --yes --no-progress
+          $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          $isccCandidates = @(
+            "$programFilesX86\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw 'Inno Setup 6 compiler (ISCC.exe) was not found.' }
+          & $iscc "/DMyAppVersion=$version" 'packaging/windows/Droply.iss'
+          $installer = Join-Path $out "Droply-Setup-$version-Windows-x64.exe"
+          if (-not (Test-Path $installer)) { throw 'Inno Setup did not create the installer.' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'Droply-Install-Smoke'
+          $setupProcess = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir") -Wait -PassThru
+          if ($setupProcess.ExitCode -ne 0) { throw "Installer exited with $($setupProcess.ExitCode)." }
+          $installDeadline = (Get-Date).AddSeconds(30)
+          while (-not (Test-Path (Join-Path $installDir 'droply_app.exe')) -and (Get-Date) -lt $installDeadline) { Start-Sleep -Milliseconds 500 }
+          if (-not (Test-Path (Join-Path $installDir 'droply_app.exe'))) { throw 'Installer smoke test failed.' }
+          $updateProcess = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir") -Wait -PassThru
+          if ($updateProcess.ExitCode -ne 0) { throw "Update installer exited with $($updateProcess.ExitCode)." }
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw 'Inno uninstaller is missing.' }
+          $removeProcess = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($removeProcess.ExitCode -ne 0) { throw "Uninstaller exited with $($removeProcess.ExitCode)." }
+          $removeDeadline = (Get-Date).AddSeconds(30)
+          while ((Test-Path $installDir) -and (Get-Date) -lt $removeDeadline) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $installDir) { throw 'Uninstaller left files in the install directory.' }
+          Get-FileHash $zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content (Join-Path $out 'SHA256SUMS-Windows.txt')
+          Get-FileHash $installer -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Add-Content (Join-Path $out 'SHA256SUMS-Windows.txt')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Droply-windows-x64
+          path: |
+            artifacts/release/windows/Droply-Setup-*-Windows-x64.exe
+            artifacts/release/windows/Droply-*-Windows-x64-Portable.zip
+            artifacts/release/windows/SHA256SUMS-Windows.txt
+          if-no-files-found: error
+
+  linux:
+    name: Linux x86_64 packages
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Install Linux packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates curl git xz-utils unzip zip file build-essential clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libblkid-dev libstdc++-12-dev libfuse2 squashfs-tools desktop-file-utils patchelf zsync xvfb xauth
+      - name: Build Flutter Linux
+        working-directory: apps/client
+        run: |
+          TAG_NAME="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG_NAME#v}"
+          flutter pub get --enforce-lockfile
+          flutter build linux --release --build-name="$VERSION" --build-number="${{ github.run_number }}"
+      - name: Package DEB, AppImage and TAR.GZ
+        run: |
+          TAG_NAME="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG_NAME#v}"
+          mkdir -p artifacts/release/linux
+          bash scripts/linux/package-linux.sh "$GITHUB_WORKSPACE/apps/client/build/linux/x64/release/bundle" "$GITHUB_WORKSPACE/artifacts/release/linux" "$VERSION" amd64
+      - name: Verify Linux package branding and inventory
+        run: |
+          set -euo pipefail
+          cd artifacts/release/linux
+          tar -tzf Droply-*-linux-x86_64.tar.gz | grep -q 'Droply/droply-logo.png'
+          dpkg-deb --contents droply-*_amd64.deb | grep -q 'droply-logo.png'
+          test -s Droply-*-linux-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Droply-linux-x86_64
+          path: |
+            artifacts/release/linux/Droply-*-linux-x86_64.tar.gz
+            artifacts/release/linux/Droply-*-linux-x86_64.AppImage
+            artifacts/release/linux/droply-*_amd64.deb
+            artifacts/release/linux/SHA256SUMS.txt
+          if-no-files-found: error
+
+  android:
+    name: Android ARM64 signed APK
+    if: ${{ vars.DROPLY_ANDROID_RELEASE_ENABLED == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Android Rust target and cargo-ndk
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          cargo install cargo-ndk --locked
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform and NDK used by the app
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null
+          sdkmanager --sdk_root="$SDK_ROOT" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Create temporary signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.DROPLY_ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DROPLY_ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.DROPLY_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.DROPLY_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          mkdir -p "$RUNNER_TEMP/droply-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/droply-signing/droply-upload-key.jks"
+          test -s "$RUNNER_TEMP/droply-signing/droply-upload-key.jks"
+          {
+            echo "DROPLY_RELEASE_STORE_FILE=$RUNNER_TEMP/droply-signing/droply-upload-key.jks"
+            echo "DROPLY_RELEASE_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "DROPLY_RELEASE_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "DROPLY_RELEASE_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build signed production APK
+        working-directory: apps/client
+        run: |
+          TAG_NAME="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG_NAME#v}"
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --target-platform android-arm64 --build-name="$VERSION" --build-number="${{ github.run_number }}"
+      - name: Verify signature and stage APK
+        run: |
+          set -euo pipefail
+          APK="apps/client/build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          TAG_NAME="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG_NAME#v}"
+          mkdir -p artifacts/release/android
+          cp "$APK" "artifacts/release/android/Droply-$VERSION-android-arm64.apk"
+          cd artifacts/release/android
+          sha256sum Droply-*.apk > SHA256SUMS-Android.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Droply-android-arm64
+          path: |
+            artifacts/release/android/Droply-*-android-arm64.apk
+            artifacts/release/android/SHA256SUMS-Android.txt
+          if-no-files-found: error
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/droply-signing"
+
+  publish:
+    name: Publish GitHub Release
+    needs: [validate, windows, linux, android]
+    if: ${{ always() && needs.validate.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Droply-windows-x64
+          path: release-assets/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: Droply-linux-x86_64
+          path: release-assets/linux
+      - name: Download optional Android package
+        if: needs.android.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: Droply-android-arm64
+          path: release-assets/android
+      - name: Generate combined checksums
+        run: |
+          set -euo pipefail
+          find release-assets -type f ! -name 'SHA256SUMS-all.txt' -print0 | sort -z | xargs -0 sha256sum > release-assets/SHA256SUMS-all.txt
+          cat release-assets/SHA256SUMS-all.txt
+      - name: Create release from this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          mapfile -d '' assets < <(find release-assets -type f -print0)
+          flags=(--title "Droply $TAG_NAME" --generate-notes)
+          if [[ "$TAG_NAME" == *-rc* || "$TAG_NAME" == *-beta* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG_NAME" "${assets[@]}" "${flags[@]}"

@@ -98,24 +98,19 @@ class _DroplyShellState extends State<DroplyShell> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 850;
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 22,
         title: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: colorScheme.primary,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: const Icon(
-                Icons.swap_horiz_rounded,
-                color: Colors.white,
-                size: 23,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/branding/droply-icon.png',
+                width: 34,
+                height: 34,
+                fit: BoxFit.cover,
+                semanticLabel: 'Logotipo Droply',
               ),
             ),
             const SizedBox(width: 11),

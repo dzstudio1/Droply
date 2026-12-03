@@ -48,7 +48,7 @@ void main() {
         destinationPath: destination.path,
       );
 
-      expect(transferReport, contains('Transferencia local concluida'));
+      expect(transferReport, contains('Transferência local concluída'));
       expect(await destination.readAsString(), equals(payload));
     } finally {
       await tempDirectory.delete(recursive: true);
