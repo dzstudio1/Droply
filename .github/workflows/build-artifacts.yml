@@ -1,0 +1,168 @@
+name: Build artifacts only
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Application version without leading v"
+        required: true
+        type: string
+        default: "1.0.0-rc.1"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x64 installer and portable
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Build Windows
+        working-directory: apps/client
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}"
+          flutter pub get --enforce-lockfile
+          flutter build windows --release --build-name="$version" --build-number="$env:GITHUB_RUN_NUMBER"
+
+      - name: Create portable bundle and installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = "${{ inputs.version }}"
+          $source = 'apps/client/build/windows/x64/runner/Release'
+          if (-not (Test-Path (Join-Path $source 'droply_app.exe'))) { throw 'Windows executable is missing.' }
+
+          $out = 'artifacts/release/windows'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+
+          $portable = Join-Path $out 'Droply-portable'
+          New-Item -ItemType Directory -Force -Path $portable | Out-Null
+          Copy-Item -Path (Join-Path $source '*') -Destination $portable -Recurse -Force
+          Copy-Item 'assets/branding/droply-logo.png' $portable
+          Copy-Item 'apps/client/windows/runner/resources/app_icon.ico' $portable
+          Copy-Item 'LICENSE-MIT','LICENSE-APACHE','packaging/windows/README-WINDOWS.txt' $portable
+
+          $zip = Join-Path $out "Droply-$version-Windows-x64-Portable.zip"
+          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $zip -CompressionLevel Optimal
+
+          if (-not (Get-Command choco.exe -ErrorAction SilentlyContinue)) { throw 'Chocolatey is unavailable.' }
+          choco install innosetup --yes --no-progress
+
+          $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          $isccCandidates = @(
+            "$programFilesX86\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          )
+
+          $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw 'Inno Setup 6 compiler was not found.' }
+
+          & $iscc "/DMyAppVersion=$version" 'packaging/windows/Droply.iss'
+
+          $installer = Join-Path $out "Droply-Setup-$version-Windows-x64.exe"
+          if (-not (Test-Path $installer)) { throw 'Installer was not generated.' }
+
+          $installDir = Join-Path $env:RUNNER_TEMP 'Droply-Install-Smoke'
+
+          $setup = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir") -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installation failed: $($setup.ExitCode)" }
+
+          if (-not (Test-Path (Join-Path $installDir 'droply_app.exe'))) { throw 'Installed executable is missing.' }
+
+          $update = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir") -Wait -PassThru
+          if ($update.ExitCode -ne 0) { throw 'Update test failed.' }
+
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw 'Uninstaller is missing.' }
+
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw 'Uninstall test failed.' }
+
+          if (Test-Path $installDir) { throw 'Installation directory was not removed.' }
+
+          Get-FileHash $zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content (Join-Path $out 'SHA256SUMS-Windows.txt')
+          Get-FileHash $installer -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Add-Content (Join-Path $out 'SHA256SUMS-Windows.txt')
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Droply-windows-x64
+          path: |
+            artifacts/release/windows/Droply-Setup-*-Windows-x64.exe
+            artifacts/release/windows/Droply-*-Windows-x64-Portable.zip
+            artifacts/release/windows/SHA256SUMS-Windows.txt
+          if-no-files-found: error
+
+  linux:
+    name: Linux x86_64 packages
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Install Linux packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates curl git xz-utils unzip zip file build-essential clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libblkid-dev libstdc++-12-dev libfuse2 squashfs-tools desktop-file-utils patchelf zsync xvfb xauth imagemagick
+
+      - name: Build Flutter Linux
+        working-directory: apps/client
+        run: |
+          VERSION="${{ inputs.version }}"
+          flutter pub get --enforce-lockfile
+          flutter build linux --release --build-name="$VERSION" --build-number="${{ github.run_number }}"
+
+      - name: Package DEB, AppImage and TAR.GZ
+        run: |
+          VERSION="${{ inputs.version }}"
+          mkdir -p artifacts/release/linux
+          bash scripts/linux/package-linux.sh "$GITHUB_WORKSPACE/apps/client/build/linux/x64/release/bundle" "$GITHUB_WORKSPACE/artifacts/release/linux" "$VERSION" amd64
+
+      - name: Verify Linux packages
+        run: |
+          set -euo pipefail
+          cd artifacts/release/linux
+          tar -tzf Droply-*-linux-x86_64.tar.gz > "$RUNNER_TEMP/droply-tar-contents.txt"
+          grep -Fq 'Droply/droply_app' "$RUNNER_TEMP/droply-tar-contents.txt"
+          grep -Fq 'Droply/lib/libdroply_bridge.so' "$RUNNER_TEMP/droply-tar-contents.txt"
+          grep -Fq 'Droply/droply-logo.png' "$RUNNER_TEMP/droply-tar-contents.txt"
+
+          dpkg-deb --contents droply-*_amd64.deb > "$RUNNER_TEMP/droply-deb-contents.txt"
+          grep -Fq 'droply-logo.png' "$RUNNER_TEMP/droply-deb-contents.txt"
+
+          test -s Droply-*-linux-x86_64.AppImage
+          sha256sum --check SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Droply-linux-x86_64
+          path: |
+            artifacts/release/linux/Droply-*-linux-x86_64.tar.gz
+            artifacts/release/linux/Droply-*-linux-x86_64.AppImage
+            artifacts/release/linux/droply-*_amd64.deb
+            artifacts/release/linux/SHA256SUMS.txt
+          if-no-files-found: error
