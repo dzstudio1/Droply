@@ -11,11 +11,11 @@ A primeira publicaÃ§Ã£o serÃ¡ uma release candidate. A versÃ£o estÃ¡ve
 | Fase | Estado | EvidÃªncia / pendÃªncia |
 |---|---|---|
 | 00â€“11 | ImplementaÃ§Ã£o-base | CÃ³digo e recursos principais implementados; artefatos antigos nÃ£o substituem os builds desta release. |
-| 12 â€” IntegraÃ§Ã£o multiplataforma | Pendente | Executar as nove combinaÃ§Ãµes reais pelo aplicativo e protocolo DPNT. Testes isolados de sockets nÃ£o contam como aprovaÃ§Ã£o. |
-| 13 â€” Testes e otimizaÃ§Ã£o | Parcialmente aprovada | Passaram: `cargo fmt --check`, Clippy com `-D warnings`, 42 testes Rust, `flutter analyze`, 38 testes Flutter e integraÃ§Ã£o Flutter + Rust no Windows. Ainda faltam transferÃªncia prolongada, falhas de rede, seguranÃ§a, memÃ³ria e bateria em dispositivos reais. |
-| 14 â€” DistribuiÃ§Ã£o | Parcial | Build Release Windows e instalador Inno Setup produzidos. Linux depende da execuÃ§Ã£o do workflow em runner Ubuntu. Android de produÃ§Ã£o depende das credenciais da keystore existente. |
-| 15 â€” GitHub | Em publicaÃ§Ã£o | LicenÃ§a dupla, README, changelog, contribuiÃ§Ã£o, seguranÃ§a, documentaÃ§Ã£o, Ã­cones e workflows preparados. RepositÃ³rio e primeira release dependem do push autorizado. |
-| 16 â€” CI e releases | Configurado localmente | `ci.yml` testa Rust e Flutter em Windows/Ubuntu. `release.yml` constrÃ³i Windows/Linux e anexa APK quando os secrets Android forem habilitados. A aprovaÃ§Ã£o depende de executar os workflows no GitHub. |
+| 12 — Integração multiplataforma | Pendente | Todas as nove combinações DPNT reais continuam pendentes; a conectividade e os ensaios loopback não substituem transferências pelo aplicativo entre dispositivos. |
+| 13 — Testes e otimização | Parcialmente aprovada | 44 testes Rust aprovados; stress TCP DPNT de 256 MiB com SHA-256 e descarte após interrupção; Clippy, fmt, cargo audit, Flutter analyze, 38 testes Flutter e integração Flutter + Rust no CI Windows aprovados. Restam testes físicos prolongados, bateria, temperatura, memória e matriz de rede real. |
+| 14 — Distribuição | Parcial | Windows Release/instalador passou em instalação, abertura, atualização e remoção; Android ARM64 assinado com a keystore existente, certificado conferido e atualização instalada no Xiaomi. Linux DEB/AppImage/TAR.GZ foram gerados e passaram smoke tests, mas a checagem de inventário do workflow falhou por SIGPIPE e está sendo corrigida. |
+| 15 — GitHub | Código publicado; release pendente | Repositório público, documentação, licenças, recursos e workflows estão em main; tag v1.0.0-rc.1 criada. A página de release ainda não foi publicada com os arquivos finais. |
+| 16 — CI e releases | CI aprovada; release pendente | CI de cinco jobs aprovada. A validação da fonte na tag passou; publicação ficou bloqueada pela verificação Linux. O job Android foi ignorado porque os secrets do GitHub ainda não foram configurados. |
 
 ## Fase 12 â€” Matriz DPNT obrigatÃ³ria
 
