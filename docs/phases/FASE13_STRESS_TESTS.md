@@ -6,14 +6,14 @@ Data da execução: 2026-12-03
 
 | Verificação | Resultado |
 |---|---|
-| Rust workspace | 42 testes aprovados antes dos testes extras de rede |
+| Rust workspace | 44 testes aprovados no estado final do workspace |
 | droply-transfer | 14/14 testes aprovados após as novas coberturas |
 | Transferência TCP criptografada de 256 MiB | Aprovada em loopback |
 | SHA-256 de origem, ACK e destino | Correspondente |
 | Interrupção abrupta após primeiro bloco | Erro detectado e arquivo parcial removido |
 | Arquivos publicados após interrupção | Nenhum |
-| Clippy com -D warnings | Aprovado antes dos novos testes; repetir no commit final |
-| cargo fmt --check | Aprovado |
+| Clippy com -D warnings | Aprovado no estado final do workspace |
+| cargo fmt --check | Aprovado no estado final do workspace |
 | cargo audit | Exit code 0; nenhuma vulnerabilidade conhecida |
 | Flutter analyze | Sem problemas |
 | Flutter tests | 38/38 aprovados |
