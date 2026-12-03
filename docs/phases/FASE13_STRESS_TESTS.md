@@ -53,3 +53,14 @@ Ver detalhes em `docs/security/CARGO_AUDIT.md`. A auditoria RustSec terminou com
 - Teste com segundo dispositivo Android e host Linux físico.
 
 **Conclusão da fase:** parcialmente aprovada. Os testes automatizados de carga local, integridade e descarte de transferência interrompida passaram; os critérios de hardware e bateria continuam pendentes.
+## Linha de base Android em repouso
+
+Coletada por ADB em 2026-12-03 no Xiaomi 23106RN0DA, Android 15/API 35, com Droply instalado e MainActivity ativa, mas aparelho bloqueado e sem transferência em andamento.
+
+- Bateria: 29%, 3.746 mV, temperatura da bateria 28,0 °C.
+- Estado térmico: Thermal Status 0.
+- Temperaturas atuais reportadas pelo HAL: CPU/GPU/NPU/SOC/TPU 31,3 °C; superfície 29,766 °C; bateria 28,0 °C.
+- Memória do processo Droply: TOTAL PSS 113.034 KiB (~110,4 MiB); TOTAL RSS 213.728 KiB (~208,7 MiB).
+- Activity: `com.droply.droply_app/.MainActivity` em primeiro plano, apesar do bloqueio da tela.
+
+Esta é somente uma amostra ociosa pontual. Não mede o consumo incremental da aplicação, autonomia, aquecimento em transferência nem comportamento sob stress. Para isso é necessário repetir a coleta com o aparelho desbloqueado, pareado e transferindo arquivos reais por Wi-Fi.
