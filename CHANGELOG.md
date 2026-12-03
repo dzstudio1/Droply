@@ -12,6 +12,9 @@ O formato segue as convenções de Keep a Changelog e versionamento semântico.
 - Configuração Dependabot para revisar dependências Cargo, pub e GitHub Actions.
 
 ### Changed
+- Atualização de x25519-dalek para 3.0.0 e curve25519-dalek para 5.1.0, corrigindo o advisory RUSTSEC-2026-0620.
+- pin-project-lite atualizado para 0.2.19, removendo a referência à versão yanked do lockfile.
+- Auditoria cargo-audit adicionada ao GitHub Actions; três avisos informativos de crates Linux sem manutenção estão documentados em docs/security/CARGO_AUDIT.md.
 - Licenciamento duplo MIT OR Apache-2.0 incluído no workspace Rust.
 - Identidade visual Droply aplicada aos recursos de inicialização Android e ao recurso de ícone do executável Windows.
 - Logotipo e ícone incluídos como assets do aplicativo Flutter e como recursos de pacotes Linux.
