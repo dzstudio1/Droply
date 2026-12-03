@@ -565,8 +565,9 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::net::TcpListener;
+    use std::net::{Shutdown, TcpListener};
     use std::thread;
+    use std::time::Instant;
 
     fn test_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("droply-net-{name}-{}", timestamp_nonce()));
@@ -650,5 +651,116 @@ mod tests {
         let old_aad = associated_data(b"manifest", "desktop-01", "phone-01", 0, &old_challenge);
         let new_aad = associated_data(b"manifest", "desktop-01", "phone-01", 0, &new_challenge);
         assert_ne!(old_aad, new_aad);
+    }
+
+    #[test]
+    fn stress_secure_tcp_transfer_256_mib_verifies_sha256() {
+        const SIZE_MIB: usize = 256;
+
+        let source_dir = test_dir("stress-source");
+        let destination_dir = test_dir("stress-destination");
+        let source = source_dir.join("stress-256-mib.bin");
+        let mut file = File::create(&source).unwrap();
+        let mut block = vec![0u8; 1024 * 1024];
+
+        for block_index in 0..SIZE_MIB {
+            for (offset, byte) in block.iter_mut().enumerate() {
+                *byte = ((block_index + offset) % 251) as u8;
+            }
+            file.write_all(&block).unwrap();
+        }
+        file.sync_all().unwrap();
+        drop(file);
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let key = [0x3c; 32];
+        let server_destination = destination_dir.clone();
+
+        let server = thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            receive_file_tcp(stream, "phone-stress", &server_destination, |peer_id| {
+                (peer_id == "desktop-stress").then_some(key)
+            })
+            .unwrap()
+        });
+
+        let started = Instant::now();
+        let sent = send_file_tcp(address, &source, "desktop-stress", "phone-stress", &key).unwrap();
+        let received = server.join().unwrap();
+        let elapsed = started.elapsed();
+
+        let received_path = received.destination.unwrap();
+        assert_eq!(sent.bytes_transferred, (SIZE_MIB * 1024 * 1024) as u64);
+        assert_eq!(received.bytes_transferred, sent.bytes_transferred);
+        assert_eq!(received.sha256, sent.sha256);
+        assert_eq!(sha256_file(&received_path).unwrap(), sent.sha256);
+
+        let throughput_mib_s = SIZE_MIB as f64 / elapsed.as_secs_f64();
+        eprintln!(
+            "DPNT_LOOPBACK_STRESS: {SIZE_MIB} MiB, {:.2} MiB/s, SHA-256 verified",
+            throughput_mib_s
+        );
+
+        fs::remove_dir_all(source_dir).unwrap();
+        fs::remove_dir_all(destination_dir).unwrap();
+    }
+
+    #[test]
+    fn interrupted_tcp_receive_discards_partial_file() {
+        let destination = test_dir("interrupted");
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let key = [0x6d; 32];
+
+        let sender = thread::spawn(move || {
+            let mut stream = TcpStream::connect(address).unwrap();
+            let sender_id = "desktop-01";
+            let receiver_id = "phone-01";
+
+            stream.write_all(&MAGIC).unwrap();
+            stream.write_all(&VERSION.to_be_bytes()).unwrap();
+            stream
+                .write_all(&(sender_id.len() as u16).to_be_bytes())
+                .unwrap();
+            stream
+                .write_all(&(receiver_id.len() as u16).to_be_bytes())
+                .unwrap();
+            stream.write_all(sender_id.as_bytes()).unwrap();
+            stream.write_all(receiver_id.as_bytes()).unwrap();
+
+            let challenge_cipher = transfer_cipher(&key, receiver_id, sender_id).unwrap();
+            let challenge_aad = associated_data(b"challenge", receiver_id, sender_id, 0, &[]);
+            let challenge =
+                read_encrypted(&mut stream, &challenge_cipher, &challenge_aad, 64).unwrap();
+            assert_eq!(challenge.len(), 32);
+
+            let cipher = transfer_cipher(&key, sender_id, receiver_id).unwrap();
+            let manifest = TransferManifest {
+                file_name: "interrupted.bin".to_owned(),
+                size: (CHUNK_SIZE * 2) as u64,
+                sha256: "00".repeat(32),
+            };
+            let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
+            let manifest_aad = associated_data(b"manifest", sender_id, receiver_id, 0, &challenge);
+            write_encrypted(&mut stream, &cipher, &manifest_bytes, &manifest_aad).unwrap();
+
+            let first_chunk = vec![0xa5; CHUNK_SIZE];
+            let chunk_aad = associated_data(b"chunk", sender_id, receiver_id, 0, &challenge);
+            write_encrypted(&mut stream, &cipher, &first_chunk, &chunk_aad).unwrap();
+
+            stream.shutdown(Shutdown::Both).unwrap();
+        });
+
+        let (stream, _) = listener.accept().unwrap();
+        let receive_result = receive_file_tcp(stream, "phone-01", &destination, |peer_id| {
+            (peer_id == "desktop-01").then_some(key)
+        });
+
+        sender.join().unwrap();
+        assert!(receive_result.is_err());
+        assert_eq!(fs::read_dir(&destination).unwrap().count(), 0);
+
+        fs::remove_dir_all(destination).unwrap();
     }
 }
