@@ -175,9 +175,12 @@ jobs:
         run: |
           set -euo pipefail
           cd artifacts/release/linux
-          tar -tzf Droply-*-linux-x86_64.tar.gz | grep -q 'Droply/droply-logo.png'
-          dpkg-deb --contents droply-*_amd64.deb | grep -q 'droply-logo.png'
+          tar -tzf Droply-*-linux-x86_64.tar.gz > "$RUNNER_TEMP/droply-tar-contents.txt"
+          grep -Fq 'Droply/droply-logo.png' "$RUNNER_TEMP/droply-tar-contents.txt"
+          dpkg-deb --contents droply-*_amd64.deb > "$RUNNER_TEMP/droply-deb-contents.txt"
+          grep -Fq 'droply-logo.png' "$RUNNER_TEMP/droply-deb-contents.txt"
           test -s Droply-*-linux-x86_64.AppImage
+          sha256sum --check SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Droply-linux-x86_64
