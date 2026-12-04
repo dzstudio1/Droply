@@ -131,7 +131,7 @@ jobs:
           if (Test-Path $installDir) { throw 'Uninstaller left files in the install directory.' }
           Get-FileHash $zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content (Join-Path $out 'SHA256SUMS-Windows.txt')
           Get-FileHash $installer -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Add-Content (Join-Path $out 'SHA256SUMS-Windows.txt')
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Droply-windows-x64
           path: |
@@ -181,7 +181,7 @@ jobs:
           grep -Fq 'droply-logo.png' "$RUNNER_TEMP/droply-deb-contents.txt"
           test -s Droply-*-linux-x86_64.AppImage
           sha256sum --check SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Droply-linux-x86_64
           path: |
@@ -273,7 +273,7 @@ jobs:
           cp "$APK" "artifacts/release/android/Droply-$VERSION-android-arm64.apk"
           cd artifacts/release/android
           sha256sum Droply-*.apk > SHA256SUMS-Android.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Droply-android-arm64
           path: |
